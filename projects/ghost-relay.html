@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Relay · DefeatedWarrior</title>
+<meta name="description" content="ESP32 relay firmware that follows Art-Net, sACN and wired DMX / RDM, installed and set up from the browser.">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../index.html#projects">Projects</a><a href="../docs.html">Docs</a><a href="../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc"><a class="back" href="../index.html#projects">← All projects</a><h4>On this page</h4><a href="#what">What it does</a><a href="#specs">Features</a><a href="#unit">The 8-relay unit</a><a href="#install">Installing</a><a href="#status">Status</a><a href="#credits">Credits &amp; licence</a></aside>
+  <article>
+    <div class="crumbs"><a href="../index.html">Home</a> / Projects / Ghost Relay</div>
+    <h1>Ghost Relay</h1>
+    <p class="sub">Firmware for ESP32 relay boards that switch on DMX: Art-Net, sACN and wired DMX / RDM.</p>
+    <p><span class="badge proto">Pre-release · bench checks to do</span> <span class="badge fork">Built on Ghostlight Node</span></p>
+    <dl class="facts"><div><dt>Repository</dt><dd><a href="https://github.com/DefeatedWarrior/ghost-relay">DefeatedWarrior/ghost-relay</a></dd></div><div><dt>Licence</dt><dd>MIT</dd></div><div><dt>Firmware</dt><dd>ESP-IDF 5.2</dd></div><div><dt>Chips</dt><dd>ESP32, ESP32-S3</dd></div><div><dt>Relays</dt><dd>1 to 16 (8 on the first unit)</dd></div></dl>
+
+<h2 id="what">What it does</h2>
+<p>Ghost Relay turns an ESP32 and a relay board into a DMX-controlled switch pack. Each relay follows one DMX address: it switches on above a level and off below another, so house lights, smoke machines, motors or anything else on a contactor can sit on a lighting console like a dimmer channel.</p>
+<p>It only listens. Art-Net, sACN and a wired DMX input drive the relays on one universe from one start address. It never sends DMX or re-sends data to the network; as an RDM responder it answers a controller on the line, which can find the unit and set its start address.</p>
+
+<h2 id="specs">Features</h2>
+<table>
+<tr><td>Inputs</td><td>Art-Net 4, sACN (E1.31), wired DMX512; wired and network merged (highest wins) or one side first</td></tr>
+<tr><td>RDM</td><td>Responder: discovery, start address, identify, device info</td></tr>
+<tr><td>Relays</td><td>Start address with consecutive or per-relay addresses, on / off levels with a gap between them, a minimum hold time, a switch-on delay between relays, and what each relay does when DMX is lost</td></tr>
+<tr><td>Safety</td><td>Relays are off at power-up, on a restart, on a crash and during a firmware update</td></tr>
+<tr><td>Set-up</td><td>One web page on the unit (address, relay names and tests, switching, network, updates), or over USB from the <a href="../flasher.html#ghost-relay-setup">flasher</a></td></tr>
+<tr><td>Network</td><td>Wi-Fi with its own fallback network; Ethernet on boards that have it</td></tr>
+<tr><td>Updates</td><td>Upload on the web page, with roll-back if the new firmware doesn't start</td></tr>
+</table>
+
+<h2 id="unit">The 8-relay unit</h2>
+<p>The first target, <code>relay8-pico</code>: an ESP32-PICO-KIT V4.1 on an 8-channel relay board, with one MAX485 module for DMX in and through, and one WS2812B status LED. Wi-Fi only.</p>
+<table>
+<tr><th>Function</th><th>GPIO</th></tr>
+<tr><td>Relays 1 to 8 (active low)</td><td>9, 10, 5, 18, 23, 19, 22, 21</td></tr>
+<tr><td>DMX receive / transmit / direction</td><td>26 / 25 / 27</td></tr>
+<tr><td>Status LED</td><td>33</td></tr>
+</table>
+<p>The wiring notes and pin cautions are in <a href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/components/board/include/boards/relay8_pico.h"><code>relay8_pico.h</code></a>. Other board builds (ESP32 DevKitC, ESP32-S3 DevKitC) are DMX receivers without relays for now.</p>
+
+<h2 id="install">Installing</h2>
+<ol>
+<li>Open the <a href="../flasher.html#ghost-relay">flasher</a> in Chrome or Edge, pick the board and click Install.</li>
+<li>Set the unit up over USB on the flasher's second step: name, password, Wi-Fi and DMX address.</li>
+<li>Open the unit's web page to name and test the relays and set the switching levels.</li>
+</ol>
+<p>Later updates go through the unit's own web page (System → Firmware update) and keep the settings.</p>
+
+<h2 id="status">Status</h2>
+<div class="note warn"><p><strong>Pre-release.</strong> The firmware is built for every board and tested on a computer (unit tests and fuzzing). The first unit has run an earlier build; the current one still has its bench checks to do. Keep anything the relays switch safe to switch unexpectedly.</p></div>
+<p>Next: any relay board set up in the web page, then Ethernet, I/O expanders and ready-made relay boards, then plugins and sensor inputs.</p>
+<div class="links">
+  <a class="btn primary" href="../flasher.html#ghost-relay">Install the firmware</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/ghost-relay">Repository</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/ghost-relay/releases">Releases</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/docs/DEVELOPING.md">Developer guide</a>
+</div>
+
+<h2 id="credits">Credits &amp; licence</h2>
+<p>MIT licence. Ghost Relay is built on the <a href="ghostlight-node.html">Ghostlight Node</a> firmware 1.2.1, itself adapted from ESP-NODE-2RDM by ThinhCNTT22, and uses the esp_dmx library by Mitch Weisbrod (vendored with local fixes).</p>
+<p>Art-Net is a trademark of Artistic Licence Engineering Ltd; ESP32 of Espressif Systems. Names are used only to describe compatibility.</p>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

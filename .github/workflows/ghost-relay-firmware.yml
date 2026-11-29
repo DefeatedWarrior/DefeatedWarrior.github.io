@@ -1,0 +1,80 @@
+# Copies the newest Ghost Relay firmware release onto the flasher page
+# (flasher.html, the Ghost Relay tab). Pre-releases count: Ghost Relay's
+# first releases are pre-releases. Browsers can't load GitHub release downloads from another
+# site, so the images are kept here, next to the page.
+#
+# Runs every six hours, and by hand (Actions > Ghost Relay firmware >
+# Run workflow), optionally for a given tag. It does nothing when the page
+# already has that release.
+name: Ghost Relay firmware
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (empty = the latest release)'
+        required: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: ghost-relay-firmware
+  cancel-in-progress: false
+
+env:
+  FIRMWARE_REPO: DefeatedWarrior/ghost-relay
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Which release
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ inputs.tag }}
+        run: |
+          tag="$WANT"
+          if [ -z "$tag" ]; then
+            # The newest release, pre-releases included ("release view" skips them)
+            tag=$(gh release list --repo "$FIRMWARE_REPO" --exclude-drafts --limit 1 --json tagName -q '.[0].tagName' 2>/dev/null || true)
+          fi
+          if [ -z "$tag" ]; then
+            echo "No release published yet"
+            exit 0
+          fi
+          have=$(python3 -c "import json, os; f='flasher/ghost-relay/boards.json'; print(json.load(open(f)).get('tag') or '' if os.path.exists(f) else '')")
+          echo "Latest: $tag, on the page: ${have:-none}"
+          if [ "$tag" != "$have" ]; then echo "tag=$tag" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Download and update the flasher
+        if: steps.rel.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          gh release download "$TAG" --repo "$FIRMWARE_REPO" --dir "$RUNNER_TEMP/release" \
+            --pattern 'flasher.json' --pattern '*-full.bin'
+          python3 flasher/sync_ghostlight_firmware.py "$RUNNER_TEMP/release" --tag "$TAG" --project ghost-relay
+
+      - name: Commit
+        if: steps.rel.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A flasher/ghost-relay
+          git diff --cached --quiet && { echo "Nothing changed"; exit 0; }
+          git commit -m "Flasher: Ghost Relay firmware $TAG"
+          git push
+          # The branch build normally starts on its own; ask for one anyway
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null || true

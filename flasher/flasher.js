@@ -1,7 +1,9 @@
 /*
  * Flasher page (flasher.html).
  *
- * One subtab per project (Ghostlight Node, OpenTheatreComms Beltpack).
+ * One subtab per project (Ghostlight Node, Ghost Relay, OpenTheatreComms
+ * Beltpack). Ghost Relay's steps are in flasher/ghost-relay.js, which uses
+ * initInstall() and Link from window.Flasher (set at the end of this file).
  *
  * Install: ESP Web Tools does the flashing. initInstall() fills a project's
  * board list from flasher/<project>/boards.json; for the Ghostlight Node the
@@ -36,7 +38,8 @@
   //
   // URLs: flasher.html (Ghostlight, Install), #setup (Ghostlight, Set up
   // over USB), #update (Ghostlight, Install, at the update note) and
-  // #<project> for the other projects, for example #beltpack.
+  // #<project> for the other projects, for example #beltpack. Hashes that
+  // start with "<project>-" (#ghost-relay-setup) belong to that project too.
   // ===================================================================
 
   var projects = {};
@@ -47,7 +50,13 @@
   var tabs = { install: $('tab-install'), setup: $('tab-setup') };
   var panels = { install: $('panel-install'), setup: $('panel-setup') };
 
+  function projectOf(h) {
+    return projectIds.filter(function (k) { return h === k || h.indexOf(k + '-') === 0; })[0];
+  }
+
   function setHash() {
+    // Another project's own steps keep their hash (#ghost-relay-setup)
+    if (currentProject !== 'ghostlight-node' && projectOf(location.hash.slice(1)) === currentProject) return;
     var hash = currentProject !== 'ghostlight-node' ? '#' + currentProject
       : currentStep === 'setup' ? '#setup' : '';
     if (hash === '' && location.hash === '#update') return;
@@ -108,7 +117,7 @@
     var h = location.hash.slice(1);
     if (h === 'setup') currentStep = 'setup';
     else if (h === 'update' || h === 'install') currentStep = 'install';
-    showProject(projects[h] ? h : 'ghostlight-node');
+    showProject(projectOf(h) || 'ghostlight-node');
     showTab(currentStep);
   }
   window.addEventListener('hashchange', route);
@@ -174,13 +183,14 @@
       });
 
     // The installer needs the port to itself: let go of it first.
-    el.button.addEventListener('click', function () { if (S.link) disconnect(); });
+    el.button.addEventListener('click', function () { if (o.beforeInstall) o.beforeInstall(); });
   }
 
   initInstall({
     fw: 'flasher/ghostlight-node/',
     repo: GL_REPO,
     storeKey: 'flasher.board',
+    beforeInstall: function () { if (S.link) disconnect(); },
     noReleaseHtml: 'The first release isn\'t out yet. Until then, build the firmware with ESP-IDF: see <a href="' + GL_REPO + '/blob/main/docs/DEVELOPING.md">DEVELOPING.md</a>.',
     ids: { version: 'fw-version', select: 'board', desc: 'board-desc', install: 'install', button: 'install-btn', ota: 'ota-link' }
   });
@@ -1035,4 +1045,6 @@
     sw.fail('Still not on the network after 45 seconds. The node keeps trying; the summary above updates when you reconnect.');
     return false;
   }
+  // For the other projects' scripts (flasher/ghost-relay.js)
+  window.Flasher = { initInstall: initInstall, Link: Link, esc: esc, sleep: sleep, store: store, utf8len: utf8len };
 })();

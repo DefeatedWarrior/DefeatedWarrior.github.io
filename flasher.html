@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flasher · DefeatedWarrior</title>
-<meta name="description" content="Install firmware for DefeatedWarrior projects from the browser over USB: Ghostlight Node (then set up its name, Wi-Fi and DMX ports over USB), with the OpenTheatreComms Beltpack to follow.">
+<meta name="description" content="Install firmware for DefeatedWarrior projects from the browser over USB: Ghostlight Node and Ghost Relay (then set up their name, Wi-Fi and DMX over USB), with the OpenTheatreComms Beltpack to follow.">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ESP Web Tools, pinned. It installs the firmware; flasher/flasher.js does the rest. -->
 <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
@@ -130,6 +130,7 @@
 
   <div class="fl-projects" role="tablist" aria-label="Projects">
     <button type="button" role="tab" id="proj-tab-ghostlight-node" data-project="ghostlight-node" aria-controls="proj-ghostlight-node" aria-selected="true"><strong>Ghostlight Node</strong><small>Art-Net / sACN DMX node</small></button>
+    <button type="button" role="tab" id="proj-tab-ghost-relay" data-project="ghost-relay" aria-controls="proj-ghost-relay" aria-selected="false" tabindex="-1"><strong>Ghost Relay</strong><small>DMX / Art-Net / sACN relays</small></button>
     <button type="button" role="tab" id="proj-tab-beltpack" data-project="beltpack" aria-controls="proj-beltpack" aria-selected="false" tabindex="-1"><strong>OpenTheatreComms Beltpack</strong><small>Wireless intercom</small></button>
   </div>
 
@@ -296,6 +297,188 @@
   </section>
   </div>
 
+  <!-- ===================== Ghost Relay =====================
+       flasher/ghost-relay.js runs this block; its firmware is synced into
+       flasher/ghost-relay/ by the "Ghost Relay firmware" workflow. -->
+  <div id="proj-ghost-relay" role="tabpanel" aria-labelledby="proj-tab-ghost-relay" hidden>
+  <div class="fl-project">
+    <div><strong>Ghost Relay</strong><span class="muted small">Relays that follow Art-Net, sACN and wired DMX, for ESP32 relay boards</span></div>
+    <div class="muted small"><span id="gr-fw-version">Loading the firmware list…</span> · <a href="https://github.com/DefeatedWarrior/ghost-relay">source</a></div>
+  </div>
+
+  <div class="fl-tabs" role="tablist" aria-label="Ghost Relay steps">
+    <button type="button" role="tab" id="gr-tab-install" aria-controls="gr-panel-install" aria-selected="true"><span class="n">1</span>Install</button>
+    <button type="button" role="tab" id="gr-tab-setup" aria-controls="gr-panel-setup" aria-selected="false" tabindex="-1"><span class="n">2</span>Set up over USB</button>
+  </div>
+
+  <!-- Install -->
+  <section id="gr-panel-install" role="tabpanel" aria-labelledby="gr-tab-install">
+    <div class="note warn"><p><strong>Installing erases the board.</strong> Everything stored on it is wiped: network and Wi-Fi settings, the DMX address and the relay settings. To update a unit and keep its settings, use the <a href="#ghost-relay-update">update file</a> instead.</p></div>
+    <div class="note"><p><strong>Early firmware.</strong> Ghost Relay is a pre-release: it is built and tested on a computer, but parts of it have not been checked on a relay unit yet. Keep anything the relays switch safe to switch unexpectedly.</p></div>
+
+    <div class="fl-box fl-step">
+      <span class="num">1</span>
+      <div>
+        <h3>Pick your board</h3>
+        <label for="gr-board" class="muted small">The board the unit is built on:</label>
+        <select id="gr-board" disabled><option value="">Loading…</option></select>
+        <p class="muted small" id="gr-board-desc" style="margin-top:8px">Firmware for the wrong board may not start, or may drive the wrong pins. Only <code>relay8-pico</code> has relays so far.</p>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">2</span>
+      <div>
+        <h3>Plug it in</h3>
+        <p>Plug the ESP32 board's USB socket into the computer with a cable that carries data; some cables only charge.</p>
+        <p class="muted small">If no port shows up in the next step, your computer may need the CP210x USB driver (ESP32-PICO-KIT, ESP32 DevKitC) or the CH340 driver.</p>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">3</span>
+      <div>
+        <h3>Install</h3>
+        <p>Click Install, choose the board's port in the box the browser opens, and confirm. It takes a minute or two; don't unplug the board until it says it's done.</p>
+        <esp-web-install-button id="gr-install">
+          <button slot="activate" class="btn primary" id="gr-install-btn" type="button" disabled>Install</button>
+          <p slot="unsupported" class="note warn"><strong>This browser can't install firmware.</strong> Open this page in Chrome or Edge on a desktop or laptop.</p>
+          <p slot="not-allowed" class="note warn"><strong>Installing only works over https.</strong></p>
+        </esp-web-install-button>
+      </div>
+    </div>
+
+    <div class="fl-box">
+      <h3>After installing</h3>
+      <p>Close the install window and leave the cable in. Then <a href="#ghost-relay-setup" data-gr-tab="setup">set the unit up over USB</a>: its name, admin password, Wi-Fi and DMX address, without joining its Wi-Fi first.</p>
+      <p class="muted small">Or set it up over Wi-Fi: the unit opens its own network, called <code>GhostRelay-</code> and four letters and digits. Join it with the password <code>12345678</code> and open <a href="http://192.168.4.1">http://192.168.4.1</a>. The relays, their names and switching settings are set there.</p>
+    </div>
+
+    <div class="fl-box" id="ghost-relay-update">
+      <h3>Updating a unit that already runs Ghost Relay</h3>
+      <p>Download <a id="gr-ota-link" href="https://github.com/DefeatedWarrior/ghost-relay/releases">the update file for your board</a>, open the unit's web page, and upload it under System → Firmware update. The unit keeps its settings, and the relays switch off during the update.</p>
+    </div>
+  </section>
+
+  <!-- Set up over USB -->
+  <section id="gr-panel-setup" role="tabpanel" aria-labelledby="gr-tab-setup" hidden>
+    <div class="note warn" id="gr-no-serial" hidden><p><strong>This browser can't talk to USB devices.</strong> Open this page in Chrome or Edge on a desktop or laptop.</p></div>
+
+    <div class="fl-box">
+      <div class="fl-conn">
+        <span class="fl-dot" id="gr-conn-dot"></span>
+        <div class="grow" aria-live="polite">
+          <strong id="gr-conn-title">Not connected</strong>
+          <div class="muted small" id="gr-conn-text">Plug the unit in over USB, click Connect and pick its port.</div>
+        </div>
+        <button type="button" class="btn primary small" id="gr-connect-btn">Connect</button>
+        <button type="button" class="btn small" id="gr-retry-btn" hidden>Try again</button>
+        <button type="button" class="btn small" id="gr-disconnect-btn" hidden>Disconnect</button>
+      </div>
+    </div>
+
+    <div id="gr-node" hidden>
+      <dl class="facts" id="gr-facts"></dl>
+
+      <form id="gr-form" class="fl-form" novalidate autocomplete="off">
+        <section>
+          <h3>Name</h3>
+          <p class="muted small">Lighting consoles show the short name when they list Art-Net nodes.</p>
+          <div class="fields">
+            <div class="field"><label for="gr-short">Short name</label><input type="text" id="gr-short" maxlength="17" spellcheck="false"></div>
+            <div class="field"><label for="gr-long">Long name</label><input type="text" id="gr-long" maxlength="63" spellcheck="false"></div>
+          </div>
+        </section>
+
+        <section>
+          <h3>DMX address</h3>
+          <p class="muted small" id="gr-addr-help">The universe the relays follow and the address of the first relay.</p>
+          <div class="fields">
+            <div class="field"><label for="gr-artnet">Art-Net universe (Port-Address)</label><input type="number" id="gr-artnet" min="0" max="32767"><small id="gr-artnet-hint"></small></div>
+            <div class="field" id="gr-sacn-field"><label for="gr-sacn">sACN universe</label><input type="number" id="gr-sacn" min="1" max="63999"></div>
+            <div class="field"><label for="gr-start">Start address</label><input type="number" id="gr-start" min="1" max="512"><small id="gr-start-hint"></small></div>
+            <div class="field"><label for="gr-from">Follow</label><select id="gr-from">
+              <option value="both">Wired DMX and the network</option>
+              <option value="network">Network only (Art-Net / sACN)</option>
+              <option value="wired">Wired DMX only</option>
+            </select></div>
+            <div class="field" id="gr-proto-field"><label for="gr-proto">Network protocol</label><select id="gr-proto">
+              <option value="4">Art-Net and sACN</option>
+              <option value="0">Art-Net only</option>
+              <option value="1">sACN only</option>
+            </select></div>
+          </div>
+        </section>
+
+        <section id="gr-ports-box">
+          <h3>Wired DMX port</h3>
+          <p class="muted small">The port only listens. As an RDM responder, an RDM controller on the line can also find the unit and set its start address.</p>
+          <div class="fields" id="gr-ports"></div>
+        </section>
+
+        <section>
+          <h3>Web page password</h3>
+          <p class="muted small" id="gr-pw-help">The password for signing in to the unit's web page.</p>
+          <div class="fields" id="gr-pw-fields">
+            <div class="field"><label for="gr-pw">Admin password</label><input type="password" id="gr-pw" maxlength="63" autocomplete="new-password"></div>
+            <div class="field"><label for="gr-pw2">Repeat it</label><input type="password" id="gr-pw2" maxlength="63" autocomplete="new-password"></div>
+          </div>
+          <label class="check" style="margin-top:14px"><input type="checkbox" id="gr-nopw">
+            <span><strong>No password</strong><small>The web page doesn't ask anyone to sign in: whoever can reach the unit on the network can change its settings and switch the relays.</small></span></label>
+        </section>
+
+        <section>
+          <h3>Network</h3>
+          <div class="fields">
+            <div class="field span"><label for="gr-mode">Connection</label><select id="gr-mode"></select><small id="gr-mode-help"></small></div>
+          </div>
+          <div class="fields" style="margin-top:14px">
+            <div class="field">
+              <label for="gr-ssid">Wi-Fi network</label>
+              <div class="inline"><input type="text" id="gr-ssid" maxlength="32" spellcheck="false" placeholder="Network name"><button type="button" class="btn small" id="gr-scan-btn">Scan</button></div>
+              <small id="gr-ssid-help"></small>
+            </div>
+            <div class="field">
+              <label for="gr-wpw">Wi-Fi password</label>
+              <input type="password" id="gr-wpw" maxlength="64" autocomplete="new-password">
+              <small id="gr-wpw-help">Leave empty for an open network.</small>
+            </div>
+            <div class="field span" id="gr-scan-box" hidden><ul class="scan" id="gr-scan-list"></ul></div>
+          </div>
+        </section>
+
+        <section>
+          <h3>The unit's own Wi-Fi network</h3>
+          <p class="muted small">The unit opens it when it can't join a network, so you can always reach it. With "Own network only" it is the only way in.</p>
+          <div class="fields">
+            <div class="field"><label for="gr-apssid">Network name</label><input type="text" id="gr-apssid" maxlength="31" spellcheck="false"></div>
+            <div class="field" id="gr-appw-field"><label for="gr-appw">Password</label><input type="password" id="gr-appw" maxlength="63" autocomplete="new-password"><small id="gr-appw-help"></small></div>
+          </div>
+          <label class="check" style="margin-top:14px"><input type="checkbox" id="gr-apopen">
+            <span><strong>Open network (no password)</strong><small>Anyone nearby can join it and reach the unit.</small></span></label>
+        </section>
+
+        <div class="fl-actions">
+          <button type="submit" class="btn primary" id="gr-save-btn">Save to the unit</button>
+          <span class="muted small" id="gr-save-note">Only what you change here is sent. Relays and switching settings are on the unit's web page.</span>
+        </div>
+      </form>
+
+      <div class="fl-box" id="gr-result" hidden aria-live="polite">
+        <h3 id="gr-result-title">Saving</h3>
+        <ul class="progress" id="gr-progress"></ul>
+        <div class="done-links" id="gr-done-links"></div>
+      </div>
+    </div>
+
+    <details class="fl-box fl-log">
+      <summary>Serial log <span class="muted small" id="gr-log-count"></span></summary>
+      <pre id="gr-log">Nothing received yet.</pre>
+      <button type="button" class="btn small" id="gr-log-clear">Clear</button>
+    </details>
+  </section>
+  </div>
+
   <!-- ===================== OpenTheatreComms Beltpack =====================
        No firmware yet. When it has releases: give it an install block like
        the Ghostlight one (its own ids), firmware files under
@@ -315,6 +498,7 @@
 </div>
 
 <script src="flasher/flasher.js"></script>
+<script src="flasher/ghost-relay.js"></script>
 <footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Installing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.</footer>
 </body>
 </html>

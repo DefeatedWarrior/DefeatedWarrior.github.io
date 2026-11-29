@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Put a Ghostlight Node firmware release on the flasher page.
+"""Put a firmware release (Ghostlight Node, Ghost Relay) on the flasher page.
 
     python3 flasher/sync_ghostlight_firmware.py DIR --tag vX.Y.Z
+    python3 flasher/sync_ghostlight_firmware.py DIR --tag vX.Y.Z --project ghost-relay
 
 DIR holds the release's flasher.json and its *-full.bin files (see
-.github/workflows/ghostlight-firmware.yml, which downloads them). This
-writes, under flasher/ghostlight-node/:
+.github/workflows/ghostlight-firmware.yml and ghost-relay-firmware.yml,
+which download them). This writes, under flasher/<project>/:
 
     boards.json              the boards and version the page lists
     manifests/<board>.json   one ESP Web Tools manifest per board
@@ -21,15 +22,23 @@ import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "ghostlight-node")
-REPO = "https://github.com/DefeatedWarrior/ghostlight-node-firmware"
+
+# project folder: (firmware repository, name in the manifests)
+PROJECTS = {
+    "ghostlight-node": ("https://github.com/DefeatedWarrior/ghostlight-node-firmware", "Ghostlight Node firmware"),
+    "ghost-relay": ("https://github.com/DefeatedWarrior/ghost-relay", "Ghost Relay firmware"),
+}
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("dir", help="folder with flasher.json and the *-full.bin files")
     p.add_argument("--tag", required=True, help="release tag, for example v1.1.0")
+    p.add_argument("--project", default="ghostlight-node", choices=sorted(PROJECTS),
+                   help="the flasher project (default ghostlight-node)")
     a = p.parse_args()
+    repo, name = PROJECTS[a.project]
+    out = os.path.join(HERE, a.project)
 
     with open(os.path.join(a.dir, "flasher.json"), encoding="utf-8") as f:
         rel = json.load(f)
@@ -40,8 +49,8 @@ def main():
         if not os.path.isfile(os.path.join(a.dir, b["full"])):
             sys.exit(f"{b['full']} is missing from {a.dir}")
 
-    fw = os.path.join(OUT, "firmware")
-    man = os.path.join(OUT, "manifests")
+    fw = os.path.join(out, "firmware")
+    man = os.path.join(out, "manifests")
     for d in (fw, man):
         if os.path.isdir(d):
             shutil.rmtree(d)
@@ -51,7 +60,7 @@ def main():
     for b in boards:
         shutil.copyfile(os.path.join(a.dir, b["full"]), os.path.join(fw, b["full"]))
         manifest = {
-            "name": f"Ghostlight Node firmware ({b['board']})",
+            "name": f"{name} ({b['board']})",
             "version": rel["version"],
             # A new install erases the whole flash: partition tables differ
             # between boards and releases, so old settings are not kept.
@@ -75,11 +84,11 @@ def main():
             "ota": b.get("ota", ""),
         })
 
-    with open(os.path.join(OUT, "boards.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, "boards.json"), "w", encoding="utf-8") as f:
         json.dump({
             "tag": a.tag,
             "version": rel["version"],
-            "release_url": f"{REPO}/releases/tag/{a.tag}",
+            "release_url": f"{repo}/releases/tag/{a.tag}",
             "boards": index,
         }, f, indent=2)
         f.write("\n")
