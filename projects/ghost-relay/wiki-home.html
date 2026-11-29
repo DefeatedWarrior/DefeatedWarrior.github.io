@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiki home · Ghost Relay</title>
+<meta name="description" content="Wiki home: documentation for Ghost Relay">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../ghost-relay.html">Ghost Relay</a>
+<h4>Wiki</h4>
+<a class="cur" href="wiki-home.html">Wiki home</a>
+<div class="sub"><a href="#where-to-go">Where to go</a><a href="#quick-facts">Quick facts</a></div>
+<h4>Start</h4>
+<a href="getting-started.html">Getting Started</a>
+<a href="wiring.html">Wiring</a>
+<h4>Use</h4>
+<a href="using-the-unit.html">Using the Unit</a>
+<a href="dmx-and-network.html">DMX and Network</a>
+<a href="status-led.html">Status LED</a>
+<a href="updating.html">Updating</a>
+<a href="reset-and-recovery.html">Reset and Recovery</a>
+<h4>Help</h4>
+<a href="troubleshooting.html">Troubleshooting</a>
+<a href="faq.html">FAQ</a>
+<a href="status-and-known-issues.html">Status and Known Issues</a>
+<a href="roadmap.html">Roadmap</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../ghost-relay.html">Ghost Relay</a> / Wiki</div>
+    <h1>Wiki home</h1>
+    <div class="md"><p><strong>Relays that follow Art-Net, sACN and wired DMX.</strong> Ghost Relay is firmware for ESP32 relay boards: each relay sits on one DMX address and switches on and off with it, so a lighting console can run house lights, smoke machines, motors or anything on a contactor like a dimmer channel.</p>
+<blockquote><p><strong>Pre-release (1.0.0-beta.1).</strong> Built for every board and tested on a computer (unit tests and fuzzing). The first unit runs it; the full bench checklist is still to do. See <a href="status-and-known-issues.html">Status and Known Issues</a>.</p></blockquote>
+<h2 id="where-to-go">Where to go</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>I want to...</th><th>Go to</th></tr></thead>
+<tbody>
+<tr><td>Install it and set it up</td><td><a href="getting-started.html">Getting Started</a></td></tr>
+<tr><td>Wire up the 8-relay unit</td><td><a href="wiring.html">Wiring</a></td></tr>
+<tr><td>Learn the web page</td><td><a href="using-the-unit.html">Using the Unit</a></td></tr>
+<tr><td>Understand how sources merge, loss, RDM</td><td><a href="dmx-and-network.html">DMX and Network</a></td></tr>
+<tr><td>Read the status LED</td><td><a href="status-led.html">Status LED</a></td></tr>
+<tr><td>Update the firmware</td><td><a href="updating.html">Updating</a></td></tr>
+<tr><td>Reset it or get back in</td><td><a href="reset-and-recovery.html">Reset and Recovery</a></td></tr>
+<tr><td>Fix a problem</td><td><a href="troubleshooting.html">Troubleshooting</a> · <a href="faq.html">FAQ</a></td></tr>
+<tr><td>See what comes next</td><td><a href="roadmap.html">Roadmap</a></td></tr>
+</tbody></table></div>
+<h2 id="quick-facts">Quick facts</h2>
+<div class="tablewrap"><table>
+<tbody>
+<tr><td>Inputs</td><td>Art-Net 4, sACN (E1.31), wired DMX512 with RDM responder</td></tr>
+<tr><td>Relays</td><td>1 to 16 per unit (8 on <code>relay8-pico</code>)</td></tr>
+<tr><td>Chips</td><td>ESP32 and ESP32-S3 (releases: <code>relay8-pico</code> only so far)</td></tr>
+<tr><td>Set-up</td><td>A web page on the unit, or over USB from the <a href="https://defeatedwarrior.github.io/flasher.html#ghost-relay">flasher</a></td></tr>
+<tr><td>Updates</td><td>Upload on the web page, with roll-back if the new firmware doesn't start</td></tr>
+<tr><td>Licence</td><td>MIT. Built on the Ghostlight Node firmware</td></tr>
+</tbody></table></div>
+<p>Ghost Relay only listens. It never sends DMX or re-sends data to the network; the one time it transmits on the DMX line is to answer an RDM controller.</p><p class="wiki-foot">Ghost Relay · MIT licence · <a href="https://github.com/DefeatedWarrior/ghost-relay">Repository</a> · <a href="https://defeatedwarrior.github.io/flasher.html#ghost-relay">Flasher</a> · <a href="https://github.com/DefeatedWarrior/ghost-relay/issues">Report an issue</a></p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/wiki/Home.md">View source on GitHub</a></div>
+    <nav class="pn"><a class="r" href="getting-started.html"><small>Next →</small>Getting Started</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

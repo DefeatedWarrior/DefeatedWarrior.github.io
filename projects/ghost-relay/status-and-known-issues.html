@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status and Known Issues · Ghost Relay</title>
+<meta name="description" content="Status and Known Issues: documentation for Ghost Relay">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../ghost-relay.html">Ghost Relay</a>
+<h4>Wiki</h4>
+<a href="wiki-home.html">Wiki home</a>
+<h4>Start</h4>
+<a href="getting-started.html">Getting Started</a>
+<a href="wiring.html">Wiring</a>
+<h4>Use</h4>
+<a href="using-the-unit.html">Using the Unit</a>
+<a href="dmx-and-network.html">DMX and Network</a>
+<a href="status-led.html">Status LED</a>
+<a href="updating.html">Updating</a>
+<a href="reset-and-recovery.html">Reset and Recovery</a>
+<h4>Help</h4>
+<a href="troubleshooting.html">Troubleshooting</a>
+<a href="faq.html">FAQ</a>
+<a class="cur" href="status-and-known-issues.html">Status and Known Issues</a>
+<div class="sub"><a href="#status-100-beta1">Status (1.0.0-beta.1)</a><a href="#known-issues-and-limits">Known issues and limits</a></div>
+<a href="roadmap.html">Roadmap</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../ghost-relay.html">Ghost Relay</a> / Wiki</div>
+    <h1>Status and Known Issues</h1>
+    <div class="md"><h2 id="status-100-beta1">Status (1.0.0-beta.1)</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Area</th><th>State</th></tr></thead>
+<tbody>
+<tr><td>Builds</td><td>Every board builds without warnings</td></tr>
+<tr><td>Unit tests</td><td>299 host tests and three fuzzers pass</td></tr>
+<tr><td>On hardware</td><td>The first unit runs the stripped-down build and follows Art-Net from two sources</td></tr>
+<tr><td>Bench checklist</td><td>Not run in full yet: relay safety at power-up, reset, crash and update; roll-back; the factory resets; wired DMX; RDM; loss actions</td></tr>
+<tr><td>Flasher</td><td>Install and USB setup tested against a simulated unit, not yet on a real one</td></tr>
+</tbody></table></div>
+<p>v1.0.0 follows once the bench checklist passes.</p>
+<h2 id="known-issues-and-limits">Known issues and limits</h2>
+<ul><li><strong>RDM manufacturer ID</strong> <code>0x7FF0</code> is ESTA's prototype range. Fine for your own units; a product needs its own ESTA ID.</li><li><strong>One universe</strong> per unit, and no DMX output (by design).</li><li><strong>Wi-Fi only</strong> on <code>relay8-pico</code>. Ethernet boards come later.</li><li><strong>Releases cover <code>relay8-pico</code> only.</strong> <code>esp32-devkitc</code> and <code>esp32s3-devkitc</code> build but have no relays yet.</li><li>A lost source now takes <strong>10 s</strong> to count as gone (sACN 2.5 s). Lower "Source lost after" if the loss action must start sooner.</li></ul><p class="wiki-foot">Ghost Relay · MIT licence · <a href="https://github.com/DefeatedWarrior/ghost-relay">Repository</a> · <a href="https://defeatedwarrior.github.io/flasher.html#ghost-relay">Flasher</a> · <a href="https://github.com/DefeatedWarrior/ghost-relay/issues">Report an issue</a></p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/wiki/Status-and-Known-Issues.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="faq.html"><small>← Previous</small>FAQ</a><a class="r" href="roadmap.html"><small>Next →</small>Roadmap</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

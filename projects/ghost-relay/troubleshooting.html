@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · Ghost Relay</title>
+<meta name="description" content="Troubleshooting: documentation for Ghost Relay">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../ghost-relay.html">Ghost Relay</a>
+<h4>Wiki</h4>
+<a href="wiki-home.html">Wiki home</a>
+<h4>Start</h4>
+<a href="getting-started.html">Getting Started</a>
+<a href="wiring.html">Wiring</a>
+<h4>Use</h4>
+<a href="using-the-unit.html">Using the Unit</a>
+<a href="dmx-and-network.html">DMX and Network</a>
+<a href="status-led.html">Status LED</a>
+<a href="updating.html">Updating</a>
+<a href="reset-and-recovery.html">Reset and Recovery</a>
+<h4>Help</h4>
+<a class="cur" href="troubleshooting.html">Troubleshooting</a>
+<div class="sub"><a href="#installing-and-usb">Installing and USB</a><a href="#network">Network</a><a href="#relays">Relays</a><a href="#dmx-and-rdm">DMX and RDM</a></div>
+<a href="faq.html">FAQ</a>
+<a href="status-and-known-issues.html">Status and Known Issues</a>
+<a href="roadmap.html">Roadmap</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../ghost-relay.html">Ghost Relay</a> / Wiki</div>
+    <h1>Troubleshooting</h1>
+    <div class="md"><h2 id="installing-and-usb">Installing and USB</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+<tbody>
+<tr><td>No port in the browser's list</td><td>Use a data cable; install the CP210x driver; use Chrome or Edge on a desktop</td></tr>
+<tr><td>"Can't open the port"</td><td>Close the install window, other flasher tabs and any serial monitor</td></tr>
+<tr><td>USB setup says "No answer"</td><td>The board must run Ghost Relay; open the serial log on the page to see what arrives</td></tr>
+</tbody></table></div>
+<h2 id="network">Network</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+<tbody>
+<tr><td>Can't find the unit</td><td>Its own network <code>GhostRelay-XXXX</code> is up while it can't join Wi-Fi; or use USB setup to see its address</td></tr>
+<tr><td>Won't join Wi-Fi</td><td>2.4 GHz only; WPA2/WPA3 personal (not enterprise); check the password over USB setup</td></tr>
+<tr><td>Console doesn't list it</td><td>Same subnet as the console; Art-Net on UDP 6454 must not be blocked</td></tr>
+</tbody></table></div>
+<h2 id="relays">Relays</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+<tbody>
+<tr><td>Relay never switches</td><td>Address: relay 1 is the start address; level must reach "On at" (128 by default)</td></tr>
+<tr><td>Relay flickers or chatters</td><td>Raise "Hold at least"; widen the gap between "On at" and "Off at"</td></tr>
+<tr><td>Relays switch the wrong way round</td><td>The board must be active low (IN low = on) as on <code>relay8-pico</code></td></tr>
+<tr><td>All relays drop for a moment with two consoles</td><td>A source went quiet past "Source lost after" (10 s by default); check the network</td></tr>
+<tr><td>Relays click at power-up</td><td>Check JD-VCC / VCC wiring and that the jumper is removed (<a href="wiring.html">Wiring</a>)</td></tr>
+<tr><td>Red slow blink, relays off</td><td>Safe mode (<a href="reset-and-recovery.html">Reset and Recovery</a>)</td></tr>
+</tbody></table></div>
+<h2 id="dmx-and-rdm">DMX and RDM</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+<tbody>
+<tr><td>No wired DMX</td><td>Port mode must be DMX input or RDM responder; check A/B polarity; "Follow" must include wired DMX</td></tr>
+<tr><td>RDM controller can't find it</td><td>Port mode RDM responder; the controller must be on the same line</td></tr>
+</tbody></table></div>
+<p>Still stuck? Open an <a href="https://github.com/DefeatedWarrior/ghost-relay/issues">issue</a> with the log from System → <strong>Download log</strong>.</p><p class="wiki-foot">Ghost Relay · MIT licence · <a href="https://github.com/DefeatedWarrior/ghost-relay">Repository</a> · <a href="https://defeatedwarrior.github.io/flasher.html#ghost-relay">Flasher</a> · <a href="https://github.com/DefeatedWarrior/ghost-relay/issues">Report an issue</a></p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/wiki/Troubleshooting.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="reset-and-recovery.html"><small>← Previous</small>Reset and Recovery</a><a class="r" href="faq.html"><small>Next →</small>FAQ</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>
