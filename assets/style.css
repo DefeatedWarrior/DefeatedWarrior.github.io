@@ -214,3 +214,5 @@ article.doc p, article.doc li { max-width: 800px; }
 .viewer-cta { display: block; margin: 22px 0; padding: 22px 26px; border: 1px solid rgba(242,180,65,.4); border-radius: var(--radius); background: var(--amber-dim); color: var(--text); max-width: 760px; }
 .viewer-cta:hover { text-decoration: none; border-color: var(--amber); }
 .viewer-cta strong { display: block; font: 700 1.2rem var(--serif); color: var(--amber); }
+/* Diagrams carry their own dark background. */
+.md img[src$=".svg"], figure img[src$=".svg"] { background: transparent; border: 0; }

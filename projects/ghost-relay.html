@@ -18,17 +18,20 @@
 </div></header>
 
 <div class="page">
-  <aside class="toc"><a class="back" href="../index.html#projects">← All projects</a><h4>On this page</h4><a href="#what">What it does</a><a href="#specs">Features</a><a href="#unit">The 8-relay unit</a><a href="#install">Installing</a><a href="#status">Status</a><a href="#credits">Credits &amp; licence</a><a href="#docs-index">Documentation</a></aside>
+  <aside class="toc"><a class="back" href="../index.html#projects">← All projects</a><h4>On this page</h4><a href="#what">What it does</a><a href="#specs">Features</a><a href="#web">The web page</a><a href="#unit">The 8-relay unit</a><a href="#install">Installing</a><a href="#status">Status</a><a href="#credits">Credits &amp; licence</a><a href="#docs-index">Documentation</a></aside>
   <article>
     <div class="crumbs"><a href="../index.html">Home</a> / Projects / Ghost Relay</div>
     <h1>Ghost Relay</h1>
     <p class="sub">Firmware for ESP32 relay boards that switch on DMX: Art-Net, sACN and wired DMX / RDM.</p>
     <p><span class="badge working">1.0.0 · bench tested</span> <span class="badge fork">Built on Ghostlight Node</span></p>
     <dl class="facts"><div><dt>Repository</dt><dd><a href="https://github.com/DefeatedWarrior/ghost-relay">DefeatedWarrior/ghost-relay</a></dd></div><div><dt>Licence</dt><dd>MIT</dd></div><div><dt>Firmware</dt><dd>ESP-IDF 5.2</dd></div><div><dt>Chips</dt><dd>ESP32, ESP32-S3</dd></div><div><dt>Relays</dt><dd>1 to 16 (8 on the first unit)</dd></div></dl>
+<figure><img src="../assets/img/ghost-relay-hero.jpg" alt="Ghost Relay: DMX levels above 128 switch relays on"></figure>
 
 <h2 id="what">What it does</h2>
 <p>Ghost Relay turns an ESP32 and a relay board into a DMX-controlled switch pack. Each relay follows one DMX address: it switches on above a level and off below another, so house lights, smoke machines, motors or anything else on a contactor can sit on a lighting console like a dimmer channel.</p>
 <p>It only listens. Art-Net, sACN and a wired DMX input drive the relays on one universe from one start address. It never sends DMX or re-sends data to the network; as an RDM responder it answers a controller on the line, which can find the unit and set its start address.</p>
+
+<figure><img src="ghost-relay/images/signal-flow.svg" alt="Art-Net, sACN and wired DMX merge into one universe; each relay follows one address"><figcaption>How sources reach the relays</figcaption></figure>
 
 <h2 id="specs">Features</h2>
 <table>
@@ -41,6 +44,13 @@
 <tr><td>Updates</td><td>Upload on the web page, with roll-back if the new firmware doesn't start</td></tr>
 </table>
 
+<h2 id="web">The web page</h2>
+<p>Everything is set on one page served by the unit: the address, relay names and tests, switching levels, the network and updates.</p>
+<div class="gallery">
+  <figure><img src="ghost-relay/images/web-relays.jpg" alt="Relays on the web page: name, address, level, state, test"><figcaption>Relays: live level and state, 30-second tests</figcaption></figure>
+  <figure><img src="ghost-relay/images/web-switching.jpg" alt="Switching settings: on and off levels, hold time, loss action"><figcaption>Switching settings (defaults)</figcaption></figure>
+</div>
+
 <h2 id="unit">The 8-relay unit</h2>
 <p>The first target, <code>relay8-pico</code>: an ESP32-PICO-KIT V4.1 on an 8-channel relay board, with one MAX485 module for DMX in and through, and one WS2812B status LED. Wi-Fi only.</p>
 <table>
@@ -49,6 +59,7 @@
 <tr><td>DMX receive / transmit / direction</td><td>26 / 25 / 27</td></tr>
 <tr><td>Status LED</td><td>33</td></tr>
 </table>
+<figure><img src="ghost-relay/images/wiring-relay8-pico.svg" alt="relay8-pico wiring diagram"><figcaption>Wiring: see the <a href="ghost-relay/wiring.html">wiki</a> for the details</figcaption></figure>
 <p>The wiring notes and pin cautions are in <a href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/components/board/include/boards/relay8_pico.h"><code>relay8_pico.h</code></a>. Other board builds (ESP32 DevKitC, ESP32-S3 DevKitC) are DMX receivers without relays for now.</p>
 
 <h2 id="install">Installing</h2>

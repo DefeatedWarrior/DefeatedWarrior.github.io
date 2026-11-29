@@ -10,6 +10,7 @@ The page order and groups come from wiki/_Sidebar.md.
 import html
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -53,7 +54,9 @@ def inline_plain(text):
                 href = page_slug(stem[:-3]) + ".html" + ("#" + frag if frag else "")
         return '<a href="%s">%s</a>' % (html.escape(href), label)
 
-    t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, t)
+    t = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)",
+               lambda m: '<img src="%s" alt="%s" loading="lazy">' % (html.escape(m.group(2)), m.group(1)), t)
+    t = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)", link, t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
     return t
 
@@ -165,6 +168,8 @@ def main():
     pages = read_sidebar(wiki)
     outdir = SITE / "projects" / slug
     outdir.mkdir(parents=True, exist_ok=True)
+    if (wiki / "images").is_dir():
+        shutil.copytree(wiki / "images", outdir / "images", dirs_exist_ok=True)
 
     rendered = []
     for group, stem, label in pages:
