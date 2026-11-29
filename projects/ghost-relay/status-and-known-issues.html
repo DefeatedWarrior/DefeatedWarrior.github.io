@@ -34,22 +34,21 @@
 <a href="troubleshooting.html">Troubleshooting</a>
 <a href="faq.html">FAQ</a>
 <a class="cur" href="status-and-known-issues.html">Status and Known Issues</a>
-<div class="sub"><a href="#status-100-beta1">Status (1.0.0-beta.1)</a><a href="#known-issues-and-limits">Known issues and limits</a></div>
+<div class="sub"><a href="#status-100">Status (1.0.0)</a><a href="#known-issues-and-limits">Known issues and limits</a></div>
 <a href="roadmap.html">Roadmap</a></aside>
   <article class="doc">
     <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../ghost-relay.html">Ghost Relay</a> / Wiki</div>
     <h1>Status and Known Issues</h1>
-    <div class="md"><h2 id="status-100-beta1">Status (1.0.0-beta.1)</h2>
+    <div class="md"><h2 id="status-100">Status (1.0.0)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Area</th><th>State</th></tr></thead>
 <tbody>
 <tr><td>Builds</td><td>Every board builds without warnings</td></tr>
 <tr><td>Unit tests</td><td>299 host tests and three fuzzers pass</td></tr>
-<tr><td>On hardware</td><td>The first unit runs the stripped-down build and follows Art-Net from two sources</td></tr>
-<tr><td>Bench checklist</td><td>Not run in full yet: relay safety at power-up, reset, crash and update; roll-back; the factory resets; wired DMX; RDM; loss actions</td></tr>
-<tr><td>Flasher</td><td>Install and USB setup tested against a simulated unit, not yet on a real one</td></tr>
+<tr><td>Bench checklist</td><td>Passed on the 8-relay unit: relay safety at power-up, reset, crash and update; roll-back; the factory resets; wired DMX; RDM; loss actions; two Art-Net sources</td></tr>
+<tr><td>Flasher</td><td>Install and USB setup tested against a simulated unit; not part of the bench checklist</td></tr>
+<tr><td>Other boards</td><td><code>esp32-devkitc</code> and <code>esp32s3-devkitc</code> build and are host-tested, but have no relays until Stage 2</td></tr>
 </tbody></table></div>
-<p>v1.0.0 follows once the bench checklist passes.</p>
 <h2 id="known-issues-and-limits">Known issues and limits</h2>
 <ul><li><strong>RDM manufacturer ID</strong> <code>0x7FF0</code> is ESTA's prototype range. Fine for your own units; a product needs its own ESTA ID.</li><li><strong>One universe</strong> per unit, and no DMX output (by design).</li><li><strong>Wi-Fi only</strong> on <code>relay8-pico</code>. Ethernet boards come later.</li><li><strong>Releases cover <code>relay8-pico</code> only.</strong> <code>esp32-devkitc</code> and <code>esp32s3-devkitc</code> build but have no relays yet.</li><li>A lost source now takes <strong>10 s</strong> to count as gone (sACN 2.5 s). Lower "Source lost after" if the loss action must start sooner.</li></ul><p class="wiki-foot">Ghost Relay · MIT licence · <a href="https://github.com/DefeatedWarrior/ghost-relay">Repository</a> · <a href="https://defeatedwarrior.github.io/flasher.html#ghost-relay">Flasher</a> · <a href="https://github.com/DefeatedWarrior/ghost-relay/issues">Report an issue</a></p></div>
     <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/ghost-relay/blob/main/wiki/Status-and-Known-Issues.md">View source on GitHub</a></div>

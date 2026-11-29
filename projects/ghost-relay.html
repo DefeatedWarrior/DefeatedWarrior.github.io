@@ -23,7 +23,7 @@
     <div class="crumbs"><a href="../index.html">Home</a> / Projects / Ghost Relay</div>
     <h1>Ghost Relay</h1>
     <p class="sub">Firmware for ESP32 relay boards that switch on DMX: Art-Net, sACN and wired DMX / RDM.</p>
-    <p><span class="badge proto">Pre-release · bench checks to do</span> <span class="badge fork">Built on Ghostlight Node</span></p>
+    <p><span class="badge working">1.0.0 · bench tested</span> <span class="badge fork">Built on Ghostlight Node</span></p>
     <dl class="facts"><div><dt>Repository</dt><dd><a href="https://github.com/DefeatedWarrior/ghost-relay">DefeatedWarrior/ghost-relay</a></dd></div><div><dt>Licence</dt><dd>MIT</dd></div><div><dt>Firmware</dt><dd>ESP-IDF 5.2</dd></div><div><dt>Chips</dt><dd>ESP32, ESP32-S3</dd></div><div><dt>Relays</dt><dd>1 to 16 (8 on the first unit)</dd></div></dl>
 
 <h2 id="what">What it does</h2>
@@ -60,7 +60,7 @@
 <p>Later updates go through the unit's own web page (System → Firmware update) and keep the settings.</p>
 
 <h2 id="status">Status</h2>
-<div class="note warn"><p><strong>Pre-release.</strong> The firmware is built for every board and tested on a computer (unit tests and fuzzing). The first unit has run an earlier build; the current one still has its bench checks to do. Keep anything the relays switch safe to switch unexpectedly.</p></div>
+<div class="note"><p><strong>Version 1.0.0.</strong> Tested on a computer (unit tests and fuzzing) and on the bench with the 8-relay unit, where the full checklist passed. Releases cover <code>relay8-pico</code>; other relay boards come with the next stage.</p></div>
 <p>Next: any relay board set up in the web page, then Ethernet, I/O expanders and ready-made relay boards, then plugins and sensor inputs.</p>
 <div class="links">
   <a class="btn primary" href="../flasher.html#ghost-relay">Install the firmware</a>
