@@ -1,6 +1,6 @@
 {
   "name": "Ghost Relay firmware (relay8-pico)",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0",
   "new_install_prompt_erase": false,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -8,7 +8,7 @@
       "chipFamily": "ESP32",
       "parts": [
         {
-          "path": "../firmware/ghost-relay-relay8-pico-1.0.0-beta.1-full.bin",
+          "path": "../firmware/ghost-relay-relay8-pico-1.0.0-full.bin",
           "offset": 0
         }
       ]

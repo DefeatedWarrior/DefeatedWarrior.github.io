@@ -1,14 +1,14 @@
 {
-  "tag": "v1.0.0-beta.1",
-  "version": "1.0.0-beta.1",
-  "release_url": "https://github.com/DefeatedWarrior/ghost-relay/releases/tag/v1.0.0-beta.1",
+  "tag": "v1.0.0",
+  "version": "1.0.0",
+  "release_url": "https://github.com/DefeatedWarrior/ghost-relay/releases/tag/v1.0.0",
   "boards": [
     {
       "board": "relay8-pico",
       "chip_family": "ESP32",
       "description": "relay8-pico: 8-relay unit, ESP32-PICO-KIT V4.1 (ESP32-PICO-D4, 4 MB flash, no PSRAM), 1 DMX port, Wi-Fi only",
       "manifest": "manifests/relay8-pico.json",
-      "ota": "ghost-relay-relay8-pico-1.0.0-beta.1-ota.bin"
+      "ota": "ghost-relay-relay8-pico-1.0.0-ota.bin"
     }
   ]
 }
