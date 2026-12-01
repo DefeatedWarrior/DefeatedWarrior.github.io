@@ -128,25 +128,40 @@
   // firmware workflow) feeding an ESP Web Tools install button
   // ===================================================================
 
+  // o.boards (optional): { id: [label, extra note] } in the order the list
+  // shows them. Boards a release adds later follow, under their own id.
+  // The list never picks a board from an earlier visit: several boards share
+  // a chip, and the wrong one's firmware can leave a board restarting (the
+  // N16R8 build on a Ghostlight rev1, which has no PSRAM).
   function initInstall(o) {
     var el = {};
     Object.keys(o.ids).forEach(function (k) { el[k] = $(o.ids[k]); });
     var release = null;
+    var known = o.boards || {};
+    var order = Object.keys(known);
+    var helpHtml = el.desc.innerHTML;
+
+    function label(b) {
+      return known[b.board] ? known[b.board][0] : b.board + ' (' + b.chip_family + ')';
+    }
 
     function boardChanged() {
       var b = release && release.boards.filter(function (x) { return x.board === el.select.value; })[0];
       if (b) {
+        var note = known[b.board] && known[b.board][1];
         el.install.setAttribute('manifest', o.fw + b.manifest);
         el.button.disabled = false;
-        el.desc.textContent = b.description || '';
+        var desc = b.description || '';
+        if (note && desc && !/[.!?]$/.test(desc)) desc += '.';
+        el.desc.textContent = desc + (note ? ' ' + note : '');
         if (el.ota && b.ota && release.tag) {
           el.ota.href = o.repo + '/releases/download/' + encodeURIComponent(release.tag) + '/' + encodeURIComponent(b.ota);
           el.ota.textContent = b.ota;
         }
-        store.set(o.storeKey, b.board);
       } else {
         el.install.removeAttribute('manifest');
         el.button.disabled = true;
+        el.desc.innerHTML = helpHtml;
         if (el.ota) {
           el.ota.href = release && release.release_url ? release.release_url : o.repo + '/releases';
           el.ota.textContent = 'the update file for your board';
@@ -169,12 +184,13 @@
           return;
         }
         el.version.innerHTML = 'Firmware ' + esc(data.version) + ' · <a href="' + esc(data.release_url) + '">release notes</a>';
-        el.select.innerHTML = '<option value="">Choose a board…</option>' + data.boards.map(function (b) {
-          return '<option value="' + esc(b.board) + '">' + esc(b.board) + ' (' + esc(b.chip_family) + ')</option>';
+        var rank = function (b) { var i = order.indexOf(b.board); return i < 0 ? order.length : i; };
+        var boards = data.boards.slice().sort(function (a, b) { return rank(a) - rank(b); });
+        el.select.innerHTML = '<option value="">Choose a board…</option>' + boards.map(function (b) {
+          return '<option value="' + esc(b.board) + '">' + esc(label(b)) + '</option>';
         }).join('');
         el.select.disabled = false;
-        var last = store.get(o.storeKey);
-        if (last && data.boards.some(function (b) { return b.board === last; })) el.select.value = last;
+        if (boards.length === 1) el.select.value = boards[0].board;
         boardChanged();
       })
       .catch(function (err) {
@@ -189,7 +205,13 @@
   initInstall({
     fw: 'flasher/ghostlight-node/',
     repo: GL_REPO,
-    storeKey: 'flasher.board',
+    boards: {
+      'ghostlight-rev1': ['Ghostlight Node rev1 (the Ghostlight PCB)', ''],
+      'esp32s3-devkitc': ['ESP32-S3 DevKitC-1, Wi-Fi only', ''],
+      'esp32-devkitc': ['ESP32 DevKitC (WROOM-32)', ''],
+      'esp-node-2rdm': ['ESP32-S3 N16R8 dev board (ESP-NODE-2RDM prototype)',
+        'Only for a dev board with 16 MB flash and 8 MB PSRAM. On a board without PSRAM, such as the Ghostlight Node rev1, it restarts over and over.']
+    },
     beforeInstall: function () { if (S.link) disconnect(); },
     noReleaseHtml: 'The first release isn\'t out yet. Until then, build the firmware with ESP-IDF: see <a href="' + GL_REPO + '/blob/main/docs/DEVELOPING.md">DEVELOPING.md</a>.',
     ids: { version: 'fw-version', select: 'board', desc: 'board-desc', install: 'install', button: 'install-btn', ota: 'ota-link' }

@@ -77,7 +77,6 @@
   F.initInstall({
     fw: 'flasher/ghost-relay/',
     repo: REPO,
-    storeKey: 'flasher.ghost-relay.board',
     beforeInstall: function () { if (S.link) disconnect(); },
     noReleaseHtml: 'The first release isn\'t out yet. Until then, build the firmware with ESP-IDF: see <a href="' + REPO + '/blob/main/docs/DEVELOPING.md">DEVELOPING.md</a>.',
     ids: { version: 'gr-fw-version', select: 'gr-board', desc: 'gr-board-desc', install: 'gr-install', button: 'gr-install-btn', ota: 'gr-ota-link' }
