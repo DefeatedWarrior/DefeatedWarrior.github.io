@@ -59,7 +59,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/release"
           gh release download "$TAG" --repo "$FIRMWARE_REPO" --dir "$RUNNER_TEMP/release" \
-            --pattern 'flasher.json' --pattern '*-full.bin'
+            --pattern 'flasher.json' --pattern '*-full.bin' --pattern '*-ota.bin'
           python3 flasher/sync_ghostlight_firmware.py "$RUNNER_TEMP/release" --tag "$TAG"
 
       - name: Commit

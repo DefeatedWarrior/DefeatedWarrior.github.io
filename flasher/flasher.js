@@ -223,10 +223,14 @@
 
   function NodeError(msg) { var e = new Error(msg); e.fromNode = true; return e; }
 
-  function Link(port, onLine, onLost) {
+  // onAlert (optional) gets the JSON of a "#GL! {json}" line: a message the
+  // board prints without being asked, such as the bootloader's wrong-firmware
+  // guard ({"error":"wrong_firmware","firmware_flash_mb":16,"chip_flash_mb":8}).
+  function Link(port, onLine, onLost, onAlert) {
     this.port = port;
     this.onLine = onLine;
     this.onLost = onLost;
+    this.onAlert = onAlert;
     this.pending = new Map();
     this.nextId = Math.floor(Math.random() * 1000) * 1000;
     this.buf = '';
@@ -281,6 +285,14 @@
 
   Link.prototype.line = function (raw) {
     var line = raw.replace(/\x1b\[[0-9;]*m/g, '');
+    var a = line.indexOf('#GL! ');
+    if (a >= 0) {
+      this.onLine(line);
+      var alert = null;
+      try { alert = JSON.parse(line.slice(a + 5)); } catch (e) { /* half a line */ }
+      if (alert && this.onAlert) this.onAlert(alert);
+      return;
+    }
     var k = line.indexOf('#GL> ');
     if (k < 0) { this.onLine(line); return; }
     if (k > 0) this.onLine(line.slice(0, k));
@@ -453,7 +465,8 @@
         return false;
       }
       S.waiting = false;
-      var link = new Link(port, logLine, lost);
+      S.wrongFw = null;
+      var link = new Link(port, logLine, lost, nodeAlert);
       S.link = link;
       await link.quiet();
       link.start();
@@ -462,6 +475,18 @@
     }
     await handshake();
     return true;
+  }
+
+  // The bootloader's guard: this board got another board's firmware and
+  // stopped at start-up. It repeats the line every few seconds.
+  function nodeAlert(msg) {
+    if (msg.error !== 'wrong_firmware' || S.wrongFw) return;
+    S.wrongFw = msg;
+    retryBtn.hidden = true;
+    setConn('err', 'Wrong firmware on this board',
+      'The firmware on it is built for ' + esc(String(msg.firmware_flash_mb)) + ' MB of flash, and this board has ' +
+      esc(String(msg.chip_flash_mb)) + ' MB, so it stops at start-up. <a href="#install" data-tab="install">Install</a> ' +
+      'again and pick your own board in the list.');
   }
 
   // The node restarted (native USB drops off the bus) or was unplugged.
@@ -502,7 +527,7 @@
     setConn('busy', 'Waiting for the node…', 'A node that has just been installed or restarted takes a few seconds.');
     var until = Date.now() + 20000;
     var info = null;
-    while (S.link === link && Date.now() < until) {
+    while (S.link === link && !S.wrongFw && Date.now() < until) {
       try {
         info = await link.send('info', null, 1500);
         break;
@@ -510,7 +535,7 @@
         if (e.fromNode || S.link !== link) break;
       }
     }
-    if (S.link !== link) return;
+    if (S.link !== link || S.wrongFw) return;
     if (!info) {
       retryBtn.hidden = false;
       setConn('err', 'No answer from the node',

@@ -4,13 +4,17 @@
     python3 flasher/sync_ghostlight_firmware.py DIR --tag vX.Y.Z
     python3 flasher/sync_ghostlight_firmware.py DIR --tag vX.Y.Z --project ghost-relay
 
-DIR holds the release's flasher.json and its *-full.bin files (see
-.github/workflows/ghostlight-firmware.yml and ghost-relay-firmware.yml,
-which download them). This writes, under flasher/<project>/:
+DIR holds the release's flasher.json and its *-full.bin files, and the
+*-ota.bin update files when the workflow downloads them (see
+.github/workflows/ghostlight-firmware.yml and ghost-relay-firmware.yml).
+This writes, under flasher/<project>/:
 
     boards.json              the boards and version the page lists
     manifests/<board>.json   one ESP Web Tools manifest per board
     firmware/*-full.bin      the images (the previous release's are removed)
+    firmware/*-ota.bin       the update files, when DIR has them; boards.json
+                             then gives each board's "ota_path" (the
+                             Ghostlight Node web UI's update check uses it)
 
 The images live on this site because browsers can't fetch GitHub release
 downloads from another site (no CORS headers).
@@ -59,6 +63,11 @@ def main():
     index = []
     for b in boards:
         shutil.copyfile(os.path.join(a.dir, b["full"]), os.path.join(fw, b["full"]))
+        ota = b.get("ota", "")
+        ota_path = ""
+        if ota and os.path.isfile(os.path.join(a.dir, ota)):
+            shutil.copyfile(os.path.join(a.dir, ota), os.path.join(fw, ota))
+            ota_path = "firmware/" + ota
         manifest = {
             "name": f"{name} ({b['board']})",
             "version": rel["version"],
@@ -76,13 +85,16 @@ def main():
         with open(os.path.join(man, b["board"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
             f.write("\n")
-        index.append({
+        entry = {
             "board": b["board"],
             "chip_family": b["chip_family"],
             "description": b.get("description", ""),
             "manifest": "manifests/" + b["board"] + ".json",
-            "ota": b.get("ota", ""),
-        })
+            "ota": ota,
+        }
+        if ota_path:
+            entry["ota_path"] = ota_path
+        index.append(entry)
 
     with open(os.path.join(out, "boards.json"), "w", encoding="utf-8") as f:
         json.dump({
