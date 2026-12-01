@@ -27,7 +27,7 @@
 <h4>Use</h4>
 <a href="using-the-unit.html">Using the Unit</a>
 <a class="cur" href="dmx-and-network.html">DMX and Network</a>
-<div class="sub"><a href="#one-universe">One universe</a><a href="#how-sources-combine">How sources combine</a><a href="#when-a-source-stops">When a source stops</a><a href="#art-net">Art-Net</a><a href="#rdm-responder">RDM responder</a></div>
+<div class="sub"><a href="#one-universe">One universe</a><a href="#how-sources-combine">How sources combine</a><a href="#noise-on-wired-dmx">Noise on wired DMX</a><a href="#when-a-source-stops">When a source stops</a><a href="#art-net">Art-Net</a><a href="#rdm-responder">RDM responder</a></div>
 <a href="status-led.html">Status LED</a>
 <a href="updating.html">Updating</a>
 <a href="reset-and-recovery.html">Reset and Recovery</a>
@@ -44,6 +44,9 @@
 <h2 id="how-sources-combine">How sources combine</h2>
 <p><img src="images/signal-flow.svg" alt="How sources merge into the relays" loading="lazy"></p>
 <ul><li><strong>Several network sources</strong> (two consoles, or two programs on the same computer) merge <strong>HTP</strong> by default: for each address the highest level wins. LTP (latest wins) is the other choice. Art-Net senders are told apart by address, UDP port and Art-Net Physical port, so two programs on one computer are two sources.</li><li><strong>sACN priority</strong> is honoured: a higher-priority sACN source takes over from lower ones.</li><li><strong>Wired DMX against the network</strong>: merged (highest wins), wired DMX wins, or the network wins.</li><li><strong>Protocol</strong>: Art-Net and sACN, Art-Net only, or sACN only.</li></ul>
+<h2 id="noise-on-wired-dmx">Noise on wired DMX</h2>
+<p>DMX has no checksum, so noise on the line (no terminator at the end of the line, a long or poor cable, mains wiring alongside) can change a level for one frame. Ghost Relay only takes a jump in a wired level once it has lasted three frames, about 46 ms, so a one-frame glitch can't click a relay. A fade is followed without delay. The log line every 30 s counts the glitches kept out: if it keeps rising, fix the line (terminate the last device with 120 Ω across A and B).</p>
+<p>Every relay switch is logged with the level and which source sent it, for example <code>Relay 3 on: level 200 at address 3 (DMX in 200, Art-Net 10.2.70.58 0)</code>.</p>
 <h2 id="when-a-source-stops">When a source stops</h2>
 <ul><li>A network source is <strong>lost after 10 s</strong> of silence by default ("Source lost after" in the switching settings, 1 to 60 s). Art-Net senders repeat unchanged levels only about once a second, and Wi-Fi drops packets, so a short timeout drops sources that are still there.</li><li><strong>sACN</strong> sources go after 2.5 s at most, as E1.31 requires.</li><li><strong>Wired DMX</strong> uses the same "Source lost after" time as Art-Net.</li><li>While another source is still live, the relays simply follow it.</li><li>When <strong>every</strong> source is gone, each relay does its <strong>When DMX is lost</strong> action: switch off (the default), stay as it is, or switch on. The status LED blinks amber.</li></ul>
 <h2 id="art-net">Art-Net</h2>

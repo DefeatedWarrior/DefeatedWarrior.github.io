@@ -61,6 +61,7 @@
 <tbody>
 <tr><td>Relay never switches</td><td>Address: relay 1 is the start address; level must reach "On at" (128 by default)</td></tr>
 <tr><td>Relay flickers or chatters</td><td>Raise "Hold at least"; widen the gap between "On at" and "Off at"</td></tr>
+<tr><td>A relay clicks now and then by itself</td><td>Download the log: each switch says the level and which source sent it. A source you don't know (an Art-Net address): set <strong>Follow</strong> to wired DMX only, or move off universe 0. "Glitches kept out" rising: terminate the DMX line (120 Ω at the last device)</td></tr>
 <tr><td>Relays switch the wrong way round</td><td>The board must be active low (IN low = on) as on <code>relay8-pico</code></td></tr>
 <tr><td>All relays drop for a moment with two consoles</td><td>A source went quiet past "Source lost after" (10 s by default); check the network</td></tr>
 <tr><td>Relays click at power-up</td><td>Check JD-VCC / VCC wiring and that the jumper is removed (<a href="wiring.html">Wiring</a>)</td></tr>
