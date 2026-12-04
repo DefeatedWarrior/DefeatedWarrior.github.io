@@ -2,7 +2,8 @@
 """Render a project's wiki/*.md into projects/<slug>/*.html.
 
 No dependencies. Handles the Markdown the wiki uses: headings, paragraphs,
-lists, tables, block quotes, fenced code, **bold**, `code` and links.
+lists, tables, block quotes, fenced code (indented too), **bold**, *italic*,
+`code` and links.
 The page order and groups come from wiki/_Sidebar.md.
 
     python3 tools/render_wiki.py ghost-relay /path/to/ghost-relay/wiki
@@ -58,6 +59,7 @@ def inline_plain(text):
                lambda m: '<img src="%s" alt="%s" loading="lazy">' % (html.escape(m.group(2)), m.group(1)), t)
     t = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)", link, t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])", r"<em>\1</em>", t)
     return t
 
 
@@ -74,11 +76,14 @@ def render(md):
         if not line.strip():
             i += 1
             continue
-        if line.startswith("```"):
+        if line.lstrip().startswith("```"):
+            # A fence can be indented (a code block under a list item): its lines lose that indent.
+            ind = len(line) - len(line.lstrip())
             j = i + 1
-            while j < len(lines) and not lines[j].startswith("```"):
+            while j < len(lines) and not lines[j].lstrip().startswith("```"):
                 j += 1
-            out.append("<pre><code>" + html.escape("\n".join(lines[i + 1:j])) + "</code></pre>")
+            code = [c[ind:] if not c[:ind].strip() else c.lstrip() for c in lines[i + 1:j]]
+            out.append("<pre><code>" + html.escape("\n".join(code)) + "</code></pre>")
             i = j + 1
             continue
         m = re.match(r"(#{2,4}) (.*)", line)
@@ -116,6 +121,8 @@ def render(md):
         m = re.match(r"(\s*)([-*]|\d+\.) ", line)
         if m:
             tag = "ol" if m.group(2)[0].isdigit() else "ul"
+            # A numbered list carried on after a code block starts at its own number.
+            start = ' start="%s"' % m.group(2)[:-1] if tag == "ol" and m.group(2) != "1." else ""
             items = []
             while i < len(lines) and lines[i].strip():
                 lm = re.match(r"\s*(?:[-*]|\d+\.) (.*)", lines[i])
@@ -124,19 +131,20 @@ def render(md):
                 elif items:
                     items[-1] += " " + lines[i].strip()
                 i += 1
-            out.append("<%s>%s</%s>" % (tag, "".join("<li>%s</li>" % inline(x) for x in items), tag))
+            out.append("<%s%s>%s</%s>" % (tag, start, "".join("<li>%s</li>" % inline(x) for x in items), tag))
             continue
         para = []
-        while i < len(lines) and lines[i].strip() and not re.match(r"(#|\||>|```|\s*(?:[-*]|\d+\.) )", lines[i]):
+        while i < len(lines) and lines[i].strip() and not re.match(r"(#|\||>|\s*```|\s*(?:[-*]|\d+\.) )", lines[i]):
             para.append(lines[i].strip())
             i += 1
-        # A line that is all bold (FAQ questions) ends with a line break.
+        # One inline pass over the whole paragraph, so bold and links can run across lines. A line
+        # that is all bold (FAQ questions) ends with a line break.
         text = ""
         for k, p in enumerate(para):
-            text += inline(p)
+            text += p
             if k + 1 < len(para):
-                text += "<br>" if re.fullmatch(r"\*\*.+\*\*", p) else " "
-        out.append("<p>%s</p>" % text)
+                text += "\n" if re.fullmatch(r"\*\*.+\*\*", p) else " "
+        out.append("<p>%s</p>" % inline(text).replace("\n", "<br>"))
     return "\n".join(out), heads
 
 
