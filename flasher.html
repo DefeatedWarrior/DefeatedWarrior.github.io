@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flasher · DefeatedWarrior</title>
-<meta name="description" content="Install firmware for DefeatedWarrior projects from the browser over USB: Ghostlight Node and Ghost Relay (then set up their name, Wi-Fi and DMX over USB), with the OpenTheatreComms Beltpack to follow.">
+<meta name="description" content="Install firmware for DefeatedWarrior projects from the browser over USB: Ghostlight Node and Ghost Relay (then set up their name, Wi-Fi and DMX over USB), and the OpenTheatreComms Beltpack.">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ESP Web Tools, pinned. It installs the firmware; flasher/flasher.js does the rest. -->
 <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
@@ -481,19 +481,58 @@
   </div>
 
   <!-- ===================== OpenTheatreComms Beltpack =====================
-       No firmware yet. When it has releases: give it an install block like
-       the Ghostlight one (its own ids), firmware files under
-       flasher/opentheatrecomms-beltpack/, and an initInstall() call for it
-       at the end of flasher/flasher.js. -->
+       Firmware from DefeatedWarrior/OpenTheatreComms-Firmware. The
+       "OpenTheatreComms firmware" workflow copies each release into
+       flasher/opentheatrecomms-beltpack/, and flasher.js fills this tab
+       with initInstall(). -->
   <div id="proj-beltpack" role="tabpanel" aria-labelledby="proj-tab-beltpack" hidden>
     <div class="fl-project">
-      <div><strong>OpenTheatreComms Beltpack</strong><span class="muted small">Full-duplex wireless theatre intercom: ESP32-S3 with an LR2021 radio on 915–928 MHz</span></div>
-      <div class="muted small">No firmware yet</div>
+      <div><strong>OpenTheatreComms Beltpack</strong><span class="muted small">Full-duplex wireless theatre intercom: ESP32-S3 with an LR2021 radio on 917–928 MHz</span></div>
+      <div class="muted small"><span id="bp-fw-version">Loading the firmware list…</span> · <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">source</a></div>
     </div>
-    <div class="fl-box" style="margin-top:22px">
-      <h3>Firmware is on the way</h3>
-      <p>The beltpack is a reference design that hasn't reached PCB layout yet, so there is no firmware to install. When it has releases, they will install from this tab the same way as the Ghostlight Node: pick the board, plug it in over USB, click Install.</p>
-      <div class="links"><a class="btn small primary" href="projects/opentheatrecomms-beltpack.html">About the beltpack</a><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack">Repository</a></div>
+
+    <div class="note warn" style="margin-top:22px"><p><strong>Installing wipes the pack.</strong> Its name, settings and network pairing are erased. To update a pack and keep them, use the <a href="#beltpack-update">update file</a> in setup mode instead.</p></div>
+
+    <div class="fl-box fl-step">
+      <span class="num">1</span>
+      <div>
+        <h3>Pick the board</h3>
+        <label for="bp-board" class="muted small">The pack's main board:</label>
+        <select id="bp-board" disabled><option value="">Loading…</option></select>
+        <p class="muted small" id="bp-board-desc" style="margin-top:8px">The beltpack firmware is for the OpenTheatreComms beltpack main board: ESP32-S3 with 8 MB flash and 8 MB PSRAM.</p>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">2</span>
+      <div>
+        <h3>Switch it on and plug it in</h3>
+        <p>Switch the pack on with its side button, then plug it into this computer with a USB-C cable that carries data; some cables only charge.</p>
+        <p class="muted small">A pack that has never had firmware only stays on while its side button is held: hold the button down from plugging in until the install has finished. If no port shows up, or it keeps appearing and vanishing, unplug, short test pad TP7 (IO0) to ground, hold the side button, plug in and install, then remove the short. The <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/BRINGUP.md#first-flash-of-a-new-board">bring-up guide</a> has the details.</p>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">3</span>
+      <div>
+        <h3>Install</h3>
+        <p>Click Install, choose the pack's port in the box the browser opens, and confirm. It takes a minute or two; don't unplug the pack until it says it's done. If the pack switches off at the end, switch it on again.</p>
+        <esp-web-install-button id="bp-install">
+          <button slot="activate" class="btn primary" id="bp-install-btn" type="button" disabled>Install</button>
+          <p slot="unsupported" class="note warn"><strong>This browser can't install firmware.</strong> Open this page in Chrome or Edge on a desktop or laptop.</p>
+          <p slot="not-allowed" class="note warn"><strong>Installing only works over https.</strong></p>
+        </esp-web-install-button>
+      </div>
+    </div>
+
+    <div class="fl-box">
+      <h3>After installing</h3>
+      <p>The pack starts with its default settings and no network. Pair it to a base with <strong>Menu → Pair to base</strong>, then check that the 4-digit codes on both screens match. To name it and change its settings from a phone, choose <strong>Menu → Setup mode</strong> and scan the QR code on its screen. The <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/OPERATING.md">operating guide</a> covers every control.</p>
+    </div>
+
+    <div class="fl-box" id="beltpack-update">
+      <h3>Updating a pack and keeping its settings</h3>
+      <p>Download <a id="bp-ota-link" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/releases">the update file for your board</a>. On the pack, choose <strong>Menu → Setup mode</strong>, join the Wi-Fi network it shows from a phone or laptop, open <strong>Firmware update</strong> on the set-up page and install the file. The pack keeps its name, settings and pairing, and goes back to its old firmware by itself if the new one can't start.</p>
     </div>
   </div>
 </div>

@@ -6,8 +6,9 @@
  * initInstall() and Link from window.Flasher (set at the end of this file).
  *
  * Install: ESP Web Tools does the flashing. initInstall() fills a project's
- * board list from flasher/<project>/boards.json; for the Ghostlight Node the
- * "Ghostlight Node firmware" workflow writes it from the newest release.
+ * board list from flasher/<project>/boards.json, which each project's
+ * firmware workflow ("Ghostlight Node firmware", "Ghost Relay firmware",
+ * "OpenTheatreComms firmware") writes from its newest release.
  *
  * Set up over USB (Ghostlight Node): talks to the firmware's USB setup over Web Serial
  * (components/serial_setup in ghostlight-node-firmware). One request per
@@ -1092,6 +1093,19 @@
     sw.fail('Still not on the network after 45 seconds. The node keeps trying; the summary above updates when you reconnect.');
     return false;
   }
+  // OpenTheatreComms Beltpack: install only (it is set up on the pack and
+  // from a phone in its setup mode).
+  var OTC_REPO = 'https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware';
+  initInstall({
+    fw: 'flasher/opentheatrecomms-beltpack/',
+    repo: OTC_REPO,
+    boards: {
+      'beltpack': ['OpenTheatreComms beltpack (main board v1)', '']
+    },
+    noReleaseHtml: 'The first release isn\'t out yet. Until then, build the firmware with ESP-IDF: see the <a href="' + OTC_REPO + '#-build-from-source">README</a>.',
+    ids: { version: 'bp-fw-version', select: 'bp-board', desc: 'bp-board-desc', install: 'bp-install', button: 'bp-install-btn', ota: 'bp-ota-link' }
+  });
+
   // For the other projects' scripts (flasher/ghost-relay.js)
   window.Flasher = { initInstall: initInstall, Link: Link, esc: esc, sleep: sleep, store: store, utf8len: utf8len };
 })();

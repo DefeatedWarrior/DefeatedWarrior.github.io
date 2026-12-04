@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put a firmware release (Ghostlight Node, Ghost Relay) on the flasher page.
+"""Put a firmware release (Ghostlight Node, Ghost Relay, OpenTheatreComms) on the flasher page.
 
     python3 flasher/sync_ghostlight_firmware.py DIR --tag vX.Y.Z
     python3 flasher/sync_ghostlight_firmware.py DIR --tag vX.Y.Z --project ghost-relay
@@ -31,6 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECTS = {
     "ghostlight-node": ("https://github.com/DefeatedWarrior/ghostlight-node-firmware", "Ghostlight Node firmware"),
     "ghost-relay": ("https://github.com/DefeatedWarrior/ghost-relay", "Ghost Relay firmware"),
+    "opentheatrecomms-beltpack": ("https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware",
+                                  "OpenTheatreComms beltpack firmware"),
 }
 
 
