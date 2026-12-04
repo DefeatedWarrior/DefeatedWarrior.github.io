@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenTheatreComms Beltpack · DefeatedWarrior</title>
-<meta name="description" content="Open DIY full-duplex wireless theatre intercom beltpack: ESP32-S3, LR2021 radio, 3D printed.">
+<meta name="description" content="Open DIY full-duplex wireless theatre intercom: ESP32-S3 beltpacks with LR2021 radios, base stations and a mixer server. Hardware, firmware and a browser flasher.">
 <link rel="stylesheet" href="../assets/style.css">
 
 </head>
@@ -18,18 +18,26 @@
 </div></header>
 
 <div class="page">
-  <aside class="toc"><a class="back" href="../index.html#projects">← All projects</a><h4>On this page</h4><a href="#what">What it is</a><a href="#pack">The pack</a><a href="#gallery">Renders</a><a href="#rebuild">Rebuilding the model</a><a href="#status">Status</a><a href="#docs-index">Documentation</a></aside>
+  <aside class="toc"><a class="back" href="../index.html#projects">← All projects</a><h4>On this page</h4><a href="#what">What it is</a><a href="#system">The system</a><a href="#pack">The pack</a><a href="#boards">The boards</a><a href="#firmware">Firmware</a><a href="#install">Install</a><a href="#gallery">Renders</a><a href="#rebuild">Rebuilding the model</a><a href="#status">Status</a><a href="#docs-index">Documentation</a></aside>
   <article>
     <div class="crumbs"><a href="../index.html">Home</a> / Projects / OpenTheatreComms Beltpack</div>
     <h1>OpenTheatreComms Beltpack</h1>
-    <p class="sub">An open, DIY full-duplex wireless theatre intercom beltpack, 3D printed and hand-assembled.</p>
-    <p><span class="badge design">Reference design · pre-layout</span></p>
-    <dl class="facts"><div><dt>Repository</dt><dd><a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack">DefeatedWarrior/OpenTheatreComms-Beltpack</a></dd></div><div><dt>Radio</dt><dd>LR2021, 915–928 MHz (Australia)</dd></div><div><dt>MCU</dt><dd>ESP32-S3</dd></div><div><dt>CAD</dt><dd>CadQuery, KiCad</dd></div><div><dt>Size</dt><dd>105 × 77 × 30 mm shell</dd></div></dl>
+    <p class="sub">An open, DIY full-duplex wireless theatre intercom: beltpacks, base stations and a mixer server, 3D printed and hand-assembled.</p>
+    <p><span class="badge proto">Prototype · in bring-up</span></p>
+    <dl class="facts"><div><dt>Hardware</dt><dd><a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack">OpenTheatreComms-Beltpack</a></dd></div><div><dt>Firmware</dt><dd><a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">OpenTheatreComms-Firmware</a> (MIT)</dd></div><div><dt>Radio</dt><dd>LR2021, FLRC, 917–928 MHz (Australia)</dd></div><div><dt>MCU</dt><dd>ESP32-S3 pack · ESP32-P4 base</dd></div><div><dt>Audio</dt><dd>16 kHz Opus, 20 ms frames</dd></div><div><dt>Size</dt><dd>105 × 77 × 30 mm shell</dd></div></dl>
     
 <h2 id="what">What it is</h2>
-<p>A DIY full-duplex wireless theatre intercom beltpack in the spirit of the Hollyland Solidcom M1 and Clear-Com FreeSpeak II. It uses an ESP32-S3 with an LR2021 radio on 915–928 MHz (Australia) and talks to PoE base stations over a 20 ms TDMA frame.</p>
+<p>A DIY full-duplex wireless theatre intercom in the spirit of the Hollyland Solidcom M1 and Clear-Com FreeSpeak II: everyone on a channel talks and hears at once, hands free. Each crew member wears a beltpack, an ESP32-S3 with an LR2021 radio, which talks to PoE base stations over a 20 ms TDMA frame on 917–928 MHz. The bases hand the audio to a mixer server on the show network, which gives every listener their own mix without their own voice in it.</p>
 <figure><img src="../assets/img/beltpack-hero.jpg" alt="Render of the OpenTheatreComms beltpack"><figcaption>The beltpack: dark shell with yellow TPU end caps.</figcaption></figure>
 <a class="viewer-cta" href="opentheatrecomms-beltpack/viewer/index.html"><strong>Open the interactive 3D viewer →</strong>Orbit the full 71-part model, explode it and inspect every part. Loads about 7 MB of model data.</a>
+
+<h2 id="system">The system</h2>
+<table>
+<tr><td>Beltpack</td><td>ESP32-S3, LR2021 radio, NAU88C22 codec, OLED, four talk keys and two dials. A person's station: headset mic and earpiece, talk keys, listen levels, display and lights.</td></tr>
+<tr><td>Base station</td><td>ESP32-P4-NANO on a carrier board, LR2021, Ethernet with PoE. Keeps the frame clock and bridges the radio cell to the show network; it can also mix a small show alone.</td></tr>
+<tr><td>Mixer server</td><td>Any Linux PC or Mac, in Go. Decodes every pack, mixes each listener's mix-minus, keeps each pack's set-up and serves a live web page.</td></tr>
+</table>
+<p>On the air: FLRC at 2.6 Mb/s, hopping across 917–928 MHz every frame (beacon, join, an uplink per pack, a gap to mix, a downlink per pack). The default plan fits 12 packs in 14.5 ms of the 20 ms frame. Audio is 16 kHz Opus and is never resent; control messages ride in the same packets and are repeated until acknowledged, and every packet carries a tag from the network key so strangers can't join.</p>
 
 <h2 id="pack">The pack</h2>
 <table>
@@ -40,6 +48,38 @@
 <tr><td>Boards</td><td>A curved top PCB (99.8 × 26.5 mm) carrying the OLED and both encoders, and a vertical main PCB (87.5 × 64.5 mm) carrying the MCU, radio, codec, power and connectors, linked by a 10-way JST SH cable</td></tr>
 <tr><td>Radio</td><td>Elecrow LR2021 module with switched antenna diversity: a pSemi PE4259 picks between two flex antennas, one in each round end, every frame</td></tr>
 </table>
+
+<h2 id="boards">The boards</h2>
+<p>Six finished KiCad projects, each with its schematic, routed board, fab outputs and a README. All pass DRC with no errors and no unconnected pads. The v1 order covers two beltpacks and a base station.</p>
+<table>
+<tr><td><a href="opentheatrecomms-beltpack/main-pcb.html">Main board</a></td><td>Behind the front: ESP32-S3, LR2021 with switched antenna diversity, codec, power, connectors. 87.5 × 64.5 mm, 4 layers</td></tr>
+<tr><td><a href="opentheatrecomms-beltpack/top-pcb.html">Top board</a></td><td>Under the keys: OLED, four keys, six RGB lights, both dials, IO expander. 99.8 × 26.5 mm curved pill</td></tr>
+<tr><td><a href="opentheatrecomms-beltpack/pack-lid-pcb.html">Pack lid board</a></td><td>The battery pack's spring-pin contact pads. 24 × 8 mm, 0.8 mm thick</td></tr>
+<tr><td><a href="opentheatrecomms-beltpack/dock-contact-pcb.html">Dock contact board</a></td><td>Charging contacts in the case bottom. 22 × 11 mm</td></tr>
+<tr><td><a href="opentheatrecomms-beltpack/xlr-carrier-pcb.html">XLR carrier board</a></td><td>Holds the headset XLR (Neutrik NC4MAH) upright beside it. 23.6 × 20.5 mm</td></tr>
+<tr><td><a href="opentheatrecomms-beltpack/base-pcb.html">Base station carrier</a></td><td>Carrier for the ESP32-P4-NANO: radio, Ethernet and PoE. 150 × 90 mm</td></tr>
+</table>
+
+<h2 id="firmware">Firmware</h2>
+<p>The beltpack firmware, the base station's cell logic and the mixer server are in <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">OpenTheatreComms-Firmware</a>: ESP-IDF v6.1 and Go, MIT licensed, with continuous builds and over a thousand checks that run on a computer without boards. The beltpack firmware has:</p>
+<ul>
+<li><strong>Four talk keys</strong>, each latching, momentary or auto; a double-tap calls the people on that channel, who see a flashing key, feel three buzzes and read who is calling. Function replies to the last caller.</li>
+<li><strong>Two dials</strong> for each key's listen level, and Menu with a dial for earpiece volume.</li>
+<li><strong>An OLED</strong> with a tile per key, banners for talking and calls, and who is talking; RGB key and status lights and a vibration motor.</li>
+<li><strong>Headsets</strong> on XLR-4 or 3.5 mm, detected by themselves, with sidetone and mic boost.</li>
+<li><strong>Pairing over the air</strong>: Pair to base, then compare a 4-digit code on both screens.</li>
+<li><strong>Setup mode</strong> from a phone: scan the QR code on the screen to set the name and every setting, pair by hand, and update the firmware, with rollback if a new one can't start.</li>
+<li><strong>A battery guard</strong> that saves the settings and switches the pack off cleanly before the cell runs flat.</li>
+</ul>
+<p>The mixer server already runs: a personal mix for every pack each frame (12 packs with 4 talking take about 1.2 ms on a Mac), calls, Reply and talk lights, and a live web page with meters, battery and signal per pack, where each pack's name and key channels are set.</p>
+
+<h2 id="install">Install</h2>
+<p>Install the beltpack firmware from the <a href="../flasher.html#beltpack">flasher</a>, over USB in Chrome or Edge. Installing wipes the pack's name, settings and pairing; to update a pack and keep them, use the release's update file in the pack's setup mode. To build it yourself, see the firmware's README.</p>
+<div class="links">
+  <a class="btn primary" href="../flasher.html#beltpack">Open the flasher</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/releases">Releases</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware#-build-from-source">Build from source</a>
+</div>
 
 <h2 id="gallery">Renders</h2>
 <div class="gallery">
@@ -55,17 +95,26 @@ python3 final_bp.py       # model, STEP, GLB, STLs
 python3 clash.py          # interference check: expect "CLASHES: 0"
 python3 export_boards.py  # DXFs and drawings for KiCad
 python3 build_viewer.py   # interactive three.js viewer</code></pre>
-<p>The repo also ships every printed part as STL, the full assembly as STEP, ready-to-open KiCad projects for the three boards, and an interactive 3D viewer.</p>
+<p>The repo also ships every printed part as STL, the full assembly as STEP, the six finished KiCad boards, and an interactive 3D viewer.</p>
 
 <h2 id="status">Status</h2>
-<div class="note warn"><p><strong>This is a reference model to start KiCad layout, not a released design.</strong> A few part envelopes are typical sizes still to be checked against the exact parts you buy (rotary encoder body height, XLR flange and depth, USB connector, tact switch variants, JST SH bodies and the OLED active area).</p></div>
+<div class="note warn"><p><strong>A prototype in bring-up, not a released design.</strong> The boards are laid out and ordered, and the first beltpack was assembled on 3 December 2026. It runs the firmware's audio, controls, setup mode and pairing. The radio link between two boards is being measured next; the base station firmware is not started, so for now a beltpack can stand in as a test base.</p></div>
+<table>
+<thead><tr><th>#</th><th>Milestone</th><th>Status</th></tr></thead>
+<tr><td>1</td><td>Audio loop on a beltpack</td><td>Runs on the pack</td></tr>
+<tr><td>2</td><td>Radio link between two boards</td><td>In progress</td></tr>
+<tr><td>3</td><td>One base, two packs, one channel</td><td>To do</td></tr>
+<tr><td>4</td><td>Channels and controls: key profiles from the web page, labels, calls, Reply, levels</td><td>In progress</td></tr>
+<tr><td>5</td><td>The PC server mode</td><td>Server built and tested with a simulated base</td></tr>
+<tr><td>6</td><td>Power and polish: battery, charging, auto power-off, updates, settings, pairing</td><td>Mostly built</td></tr>
+</table>
 <div class="links">
-  <a class="btn primary" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack">Repository</a>
+  <a class="btn primary" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">Firmware</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack">Hardware</a>
   <a class="btn" href="opentheatrecomms-beltpack/viewer/index.html">3D viewer</a>
-  <a class="btn" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/tree/main/cad">CAD sources</a>
-  <a class="btn" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/tree/main/kicad">KiCad projects</a>
+  <a class="btn" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/tree/main/kicad">KiCad boards</a>
 </div>
-<h2 id="docs-index">Documentation</h2><p>Full documentation, rendered from the repository.</p><h3>Design</h3><ul class="doclist doc-index"><li><a href="opentheatrecomms-beltpack/parts-list.html">Parts list</a></li><li><a href="opentheatrecomms-beltpack/printed-parts.html">Printed parts</a></li></ul><h3>Repository docs</h3><ul class="doclist doc-index"><li><a href="opentheatrecomms-beltpack/readme.html">Repository README</a></li><li><a href="opentheatrecomms-beltpack/kicad-starter-pack.html">OpenTheatreComms beltpack: KiCad starter pack</a></li><li><a href="opentheatrecomms-beltpack/board-hand-off.html">Beltpack boards: KiCad hand-off</a></li></ul>
+<h2 id="docs-index">Documentation</h2><p>Full documentation, rendered from the firmware and hardware repositories.</p><!-- docs-index --><h3>Using it</h3><ul class="doclist doc-index"><li><a href="opentheatrecomms-beltpack/operating.html">Operating guide</a></li></ul><h3>Firmware</h3><ul class="doclist doc-index"><li><a href="opentheatrecomms-beltpack/architecture.html">Architecture</a></li><li><a href="opentheatrecomms-beltpack/protocol.html">Protocol</a></li><li><a href="opentheatrecomms-beltpack/bringup.html">Bring-up guide</a></li><li><a href="opentheatrecomms-beltpack/decisions.html">Decisions</a></li></ul><h3>Hardware</h3><ul class="doclist doc-index"><li><a href="opentheatrecomms-beltpack/readme.html">Hardware README</a></li><li><a href="opentheatrecomms-beltpack/kicad-boards.html">KiCad boards</a></li><li><a href="opentheatrecomms-beltpack/main-pcb.html">Main board</a></li><li><a href="opentheatrecomms-beltpack/top-pcb.html">Top board</a></li><li><a href="opentheatrecomms-beltpack/pack-lid-pcb.html">Pack lid board</a></li><li><a href="opentheatrecomms-beltpack/dock-contact-pcb.html">Dock contact board</a></li><li><a href="opentheatrecomms-beltpack/xlr-carrier-pcb.html">XLR carrier board</a></li><li><a href="opentheatrecomms-beltpack/base-pcb.html">Base station carrier</a></li><li><a href="opentheatrecomms-beltpack/board-hand-off.html">Board outlines (DXF)</a></li></ul><h3>Design</h3><ul class="doclist doc-index"><li><a href="opentheatrecomms-beltpack/parts-list.html">Parts list</a></li><li><a href="opentheatrecomms-beltpack/printed-parts.html">Printed parts</a></li></ul><!-- /docs-index -->
   </article>
 </div>
 
