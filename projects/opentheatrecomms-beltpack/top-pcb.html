@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beltpack top PCB · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Beltpack top PCB: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a class="cur" href="top-pcb.html">Top board</a>
+<div class="sub"><a href="#lights">Lights</a></div>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Hardware</div>
+    <h1>Beltpack top PCB</h1>
+
+    <div class="md"><p>The top PCB (keys, six RGB lights, OLED connector, both dials, IO expander, LED driver, link to the main PCB) is generated from one file, <code>design.py</code>, which holds every part, its nets, its schematic position and its board position.</p>
+<pre><code>python3 make_lib.py                                   # the OLED tail pads footprint and the LP5024 symbol
+python3 make_sch.py                                   # out/top_pcb.kicad_sch (KiCad 7 format, real library symbols)
+kicad-cli sch export netlist --format kicadsexpr -o out/top_pcb.net out/top_pcb.kicad_sch
+python3 chknet.py out/top_pcb.net                     # every net must match design.py
+python3 make_pcb.py                                   # place, pre-route the FPC fan-outs, GND fanouts, route with Freerouting 1.9 -&gt; out/routed.kicad_pcb
+                                                      # (make_pcb.py import: re-import the last routing session without rerouting)
+python3 finish_pcb.py                                 # GND pours, stitching, repair, DRC -&gt; ../kicad_proj/top_pcb/
+python3 make_fab.py                                   # Gerbers, drill, placement, BOM, assembly PDFs -&gt; ../kicad_proj/top_pcb/fab/</code></pre>
+<p>Needs KiCad 7+ (<code>pcbnew</code> Python module and <code>kicad-cli</code>), the KiCad symbol and footprint libraries, Java, <code>xvfb-run</code>, Freerouting 1.9.0 (<code>FREEROUTING</code> in <code>make_pcb.py</code>), and Python <code>shapely</code> and <code>cairosvg</code>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>File</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>design.py</code></td><td>Parts, nets, schematic and board positions; <code>OLED_PIN1_AT_PLUS_X</code> flips the panel pin order</td></tr>
+<tr><td><code>make_lib.py</code></td><td>Writes <code>lib/OpenTheatreComms.pretty</code> (the 30 solder pads, 0.7 mm, for the OLED panel's tail) and <code>lib/OpenTheatreComms.kicad_sym</code> (TI LP5024)</td></tr>
+<tr><td><code>symlib.py</code>, <code>sexp.py</code></td><td>Read KiCad library symbols, read and write S-expressions</td></tr>
+<tr><td><code>make_sch.py</code>, <code>chknet.py</code></td><td>Schematic writer and netlist check</td></tr>
+<tr><td><code>pcbgeom.py</code></td><td>Board-frame transforms, copper model for via placement, per-net connectivity check</td></tr>
+<tr><td><code>make_pcb.py</code>, <code>finish_pcb.py</code></td><td>Board build</td></tr>
+<tr><td><code>make_fab.py</code>, <code>render.py</code></td><td>Fab outputs and PNG previews</td></tr>
+<tr><td><code>template/</code></td><td>The starter board (outline, holes, guides, enclosure 3D reference) the build starts from</td></tr>
+</tbody></table></div>
+<p>Board frame: origin at the board centre, +X right, +Y toward the hip (back) edge, viewed from above (F = top).</p>
+<h2 id="lights">Lights</h2>
+<p>Six common-anode RGB LEDs (Lite-On LTST-C19HE1WT, 1.6 x 1.6 mm): D1-D4 above the four talk keys, D5 and D6 under the left and right status light pipes. Each is driven by a TI LP5024 (U2, on the bottom side) on the board's I2C bus, so every LED takes any colour and brightness from firmware:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Light</th><th>LP5024 channel</th><th>Outputs (R, G, B)</th></tr></thead>
+<tbody>
+<tr><td>D1, talk key 1</td><td>LED0</td><td>OUT0-OUT2</td></tr>
+<tr><td>D2, talk key 2</td><td>LED1</td><td>OUT3-OUT5</td></tr>
+<tr><td>D5, status left</td><td>LED2</td><td>OUT6-OUT8</td></tr>
+<tr><td>D3, talk key 3</td><td>LED3</td><td>OUT9-OUT11</td></tr>
+<tr><td>D4, talk key 4</td><td>LED4</td><td>OUT12-OUT14</td></tr>
+<tr><td>D6, status right</td><td>LED5</td><td>OUT15-OUT17</td></tr>
+</tbody></table></div>
+<p>The order follows the board (each light's lines leave the driver on the side facing it); <code>LED_CH</code> in <code>design.py</code> holds it.</p>
+<ul><li><strong>Current:</strong> R1 = 15k sets 4.9 mA full scale per colour (105 x 0.7 V / R1); the 12-bit PWM dims from there. The low current leaves the green and blue chips (about 2.7 V at 5 mA) headroom on the 3.3 V anode supply.</li><li><strong>I2C addresses on the beltpack bus:</strong> LP5024 0x28 (ADDR1 = ADDR0 = GND). Its broadcast address is 0x3C, so the OLED is strapped to <strong>0x3D</strong> (D/C# high). The IO expander is 0x20.</li><li><strong>EN</strong> comes from the expander's P05: its internal pull-up holds the driver on from power-up; firmware can pulse it low to reset the driver. Expander P10-P17 are now free.</li></ul></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/blob/main/kicad/top_pcb/README.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="main-pcb.html"><small>← Previous</small>Main board</a><a class="r" href="pack-lid-pcb.html"><small>Next →</small>Pack lid board</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

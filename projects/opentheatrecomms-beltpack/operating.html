@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating OpenTheatreComms · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Operating OpenTheatreComms: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a class="cur" href="operating.html">Operating guide</a>
+<div class="sub"><a href="#beltpack">Beltpack</a><a href="#mixer-server">Mixer server</a></div>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Using it</div>
+    <h1>Operating OpenTheatreComms</h1>
+
+    <div class="md"><p>How to use the system during a show. Grows as each part is built; today it covers the beltpack.</p>
+<h2 id="beltpack">Beltpack</h2>
+<h3 id="controls">Controls</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Control</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Talk keys 1 to 4</td><td>Talk on that key's channel. Tap: stays on (tap again to stop). Hold: talks while held. Double-tap: calls the people on that channel. They work at any time, menu open or not</td></tr>
+<tr><td>Left dial</td><td>Listen level (0 to 15) of key 1 or key 2, whichever was pressed last (key 1 at power-on; a key that does not listen is passed by)</td></tr>
+<tr><td>Right dial</td><td>The same for keys 3 and 4 (key 3 at power-on)</td></tr>
+<tr><td>Menu, held while turning either dial</td><td>Earpiece volume</td></tr>
+<tr><td>Menu, quick tap</td><td>Open or close the menu</td></tr>
+<tr><td>Function, held</td><td>Talk back to whoever last called you (Reply)</td></tr>
+<tr><td>Back</td><td>In the menu: back a step. Otherwise: forget the last caller</td></tr>
+<tr><td>Back and Menu, held together for a second</td><td>Lock or unlock. Locked, the dials, Menu and Back do nothing (a padlock shows); talk keys and Reply still work</td></tr>
+<tr><td>Side button</td><td>Tap: flashlight. Hold 1.5 s until it buzzes, then let go: off</td></tr>
+<tr><td>Menu, held while switching on</td><td>Start in setup mode (below): keep holding Menu until it buzzes, about a second</td></tr>
+</tbody></table></div>
+<p>A corner triangle on a key's tile shows which key each dial sets. Turning a dial shows the level on the bottom line and outlines that key's tile; holding Menu and turning shows the volume across the screen.</p>
+<p>Each key's channel, and whether it talks and listens there, comes from the base (set on the server's page); until a pack is given its keys, key 1 is channel 1 and so on, talking and listening. A key that only listens shows its level and lights green when someone talks there, but never talks or calls: pressing it says "Listen only". A key that only talks shows no level, and its dial passes it by. A key with no channel is blank and dark. The pack keeps the last keys it was given, so they show from the next switch-on.</p>
+<h3 id="menu">Menu</h3>
+<p>Turn either dial to move, <strong>Function</strong> to pick and again to finish, <strong>Back</strong> to go back. It closes by itself after 20 seconds untouched. Changes take effect at once and are kept through power-off.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Entry</th><th>Sets</th></tr></thead>
+<tbody>
+<tr><td>Volume</td><td>Earpiece volume, dB</td></tr>
+<tr><td>Sidetone</td><td>How loud you hear yourself: Off, 1 to 8</td></tr>
+<tr><td>Headset</td><td>Auto (by what is plugged into the 3.5 mm socket), XLR or 3.5 mm</td></tr>
+<tr><td>Mic boost</td><td>Extra microphone level for the headset in use, dB</td></tr>
+<tr><td>Brightness</td><td>Screen and key lights, 1 to 8</td></tr>
+<tr><td>Dim after</td><td>Dim the screen and the "ready" lights after 10 to 120 s untouched, or Never. Any key, button, dial or call wakes it</td></tr>
+<tr><td>Key 1 mode .. Key 4 mode</td><td>Latch (tap on, tap off), Hold (talk while held), Auto (tap latches, hold is momentary) or Off</td></tr>
+<tr><td>Info</td><td>Name, pack and cell number, signal, battery and hours left, headset in use, firmware version</td></tr>
+<tr><td>Pair to base</td><td>Join a base's network over the air (below)</td></tr>
+<tr><td>Setup mode</td><td>Restart into setup mode (below). Hold <strong>Function</strong> for 2 s to go ahead, <strong>Back</strong> to cancel</td></tr>
+<tr><td>Factory reset</td><td>Erase every setting, the name, the keys the base gave and the network pairing, then restart. Hold <strong>Function</strong> for 2 s</td></tr>
+</tbody></table></div>
+<h3 id="pairing-a-pack">Pairing a pack</h3>
+<p>A pack belongs to one base's network. To add a new pack, or move one to another base:</p>
+<ol><li>Put the base into pairing mode (on a test base, the console: <code>radio pair</code>).</li><li>On the pack: <strong>Menu</strong> &gt; <strong>Pair to base</strong>, <strong>Function</strong>. The link light flashes blue and the screen says "Searching", then the base's name.</li><li>Both the pack and the base show the same <strong>4-digit code</strong>. If they match, hold <strong>Function</strong> on the pack for 2 s (a bar fills). The pack says "Paired" and joins the base. If they differ, press <strong>Back</strong>: someone else may be pairing at the same moment; try again.</li><li><strong>Back</strong> at any point cancels and the pack goes back to the network it had. It gives up by itself after 2 minutes without finding a base, or 1 minute with the code unanswered.</li></ol>
+<p>The pack is off its network while pairing, so its talk keys do nothing until it has finished. Pairing can also be typed in setup mode or on the console (below), for a base that has no pairing mode.</p>
+<h3 id="setup-mode">Setup mode</h3>
+<p>For things easier done from a phone: the pack's name, every setting, pairing it to a network, a firmware update, and its status. No audio or radio while in it.</p>
+<ol><li>Menu &gt; <strong>Setup mode</strong>, hold <strong>Function</strong> 2 s; or hold <strong>Menu</strong> while switching the pack on, until it buzzes. The pack shows a QR code, a Wi-Fi name (OTC-xxxxxx) and a password. The password is new every time.</li><li>Scan the QR code with the phone's camera, or join that Wi-Fi network and type the password. The set-up page opens by itself; if not, go to <strong>http://10.0.0.1</strong>.</li><li><strong>Name:</strong> shown on the pack until the base gives it one. <strong>Settings:</strong> every stored setting, with its range.</li><li><strong>Network pairing</strong>, by hand: the network ID and 32-digit key from the base. "Make a new network" makes a fresh key and shows it once, for pairing other packs to this one when it is a test base. Used from the next restart. <strong>Pair to base</strong> in the pack's menu is easier.</li><li><strong>Firmware update:</strong> choose <code>beltpack.bin</code> and Install. The pack checks it is a beltpack image, restarts into it, and keeps it once it has run 10 s; a firmware that cannot start is replaced by the old one at the next start.</li><li><strong>Done</strong> restarts into the show. So does holding <strong>Back</strong> for 2 s on the pack, any reset, or 15 minutes with no phone connected.</li></ol>
+<p>The console has the same: <code>pair</code>, <code>name</code>, <code>setup</code>, <code>factory_reset yes</code>. For tests, <code>press &lt;button&gt; [ms]</code> and <code>press &lt;left|right&gt; &lt;clicks&gt;</code> work the buttons and dials as if by hand.</p>
+<h3 id="screen">Screen</h3>
+<ul><li><strong>At power-on:</strong> the pack's name and firmware version for 1.5 s. Talk keys always start closed.</li><li><strong>Top line:</strong> signal bars and the pack's name (from the base, else its own from setup mode, else its number, P3), or "Searching", "Joining", "No radio"; a padlock when locked; battery charge (a + while charging).</li><li><strong>Middle:</strong> a tile per key, laid out as the dials pair them (keys 1 and 2 on the left, 3 and 4 on the right): its channel (CH 1 to CH 16), listen level and level bar. A tile fills in white while you talk on it; a small corner triangle marks the key each dial sets; the tile being turned gets a thick outline.</li><li><strong>Banner:</strong> when you start talking, calling or replying, it says so in big letters for 1.5 s ("TALK CH 3", "CALL CH 2", "REPLY P7"); while someone is calling you it stays up ("P7 CALLS").</li><li><strong>Bottom line:</strong> a call ("Call: Pack 7", shown for 10 s after it ends), "Reply: Pack 7" while Function is held, or the level being set; "Weak signal" when the link is poor; otherwise who is talking ("P7 on CH 2").</li><li><strong>Notices:</strong> "Locked", "Talk off by base" (the base switched your talk keys off, with one buzz) and the like show on the bottom line for 2 s.</li></ul>
+<h3 id="lights">Lights</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Light</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Key, dim white</td><td>Ready (off while the screen is dimmed)</td></tr>
+<tr><td>Key, green</td><td>Someone is talking on that channel</td></tr>
+<tr><td>Key, red</td><td>You are talking on it</td></tr>
+<tr><td>Key, red flashing</td><td>You are calling on it</td></tr>
+<tr><td>Key, amber flashing</td><td>Someone is calling you on it (with three buzzes)</td></tr>
+<tr><td>Key, off</td><td>No channel on that key, or a key that only listens (green while someone talks there)</td></tr>
+<tr><td>Left status, green</td><td>Connected to a base</td></tr>
+<tr><td>Left status, amber flashing</td><td>Looking for a base, or joining</td></tr>
+<tr><td>Left status, red</td><td>The radio is not working</td></tr>
+<tr><td>Right status, amber</td><td>Charging</td></tr>
+<tr><td>Right status, green</td><td>Charged (on USB)</td></tr>
+<tr><td>Right status, red flashing</td><td>Battery under 15 %</td></tr>
+</tbody></table></div>
+<h3 id="battery">Battery</h3>
+<p>The status bar shows the charge, and Info shows the hours left at the present drain. Under 15 % the right status light flashes red. When the cell stays below 3.30 V for 10 seconds the pack says "Battery empty", keeps any level or setting just changed, buzzes once and switches itself off, before the cell's own protection would cut it dead. It never does this on USB power. Switched on again with a flat cell, it runs about 10 seconds and switches off again. The threshold is "Switch off when the battery is below" under Advanced in setup mode (3.00 to 3.60 V).</p>
+<h2 id="mixer-server">Mixer server</h2>
+<p>The server mixes for every base that sends it frames: audio, calls, Reply and the talk lights, with each pack's name and keys set on its web page. No base firmware talks to it yet; <code>otc-sim</code> (below) stands in for a base. On the Mac or a Linux PC, with Go and libopus installed (<code>brew install go opus pkg-config</code>, or <code>apt install golang libopus-dev pkg-config</code>):</p>
+<pre><code>cd Firmware/server</code></pre>
+<pre><code>go run ./cmd/otc-server</code></pre>
+<p>It listens on UDP port 4950 and logs each base as it appears. Every 10 s it logs each pack's uplinks heard and lost (with the loss in %), how many were filled in, battery and signal: for a walk test, walk and read the pack's line.</p>
+<p>Its web page is at <strong>http://localhost:8080</strong> (from another computer, the server's address and port 8080; <code>-http</code> changes it). It shows every pack as a card: its name (else its number), permanent ID, its four talk keys (red while talking) with their listen levels, a meter of its voice, battery (amber under 15 %), signal, and uplinks lost (amber from 2 %); a pack not heard for half a second fades. The top line counts bases, packs and talkers, and how long each frame's mix takes (it must stay well under 20 ms; the 10 s log lines give the longest too). Below, each base: network, address, frames received, and frames that arrived too late to mix.</p>
+<p><strong>Edit</strong> on a pack's card sets the pack up: the name shown on the pack (up to 12 characters), and for each key its channel (1 to 16) and whether it talks and listens there. <strong>Save</strong> applies it at once. The server keeps it in <code>packs.json</code> in the folder it was started from (<code>-config</code> names another file), under the pack's permanent ID, so it follows the pack through restarts of the pack, the base or the server. If the file is damaged (say, edited by hand), the server still starts: it logs what was wrong, moves the file aside as <code>packs.json.bad-&lt;date&gt;-&lt;time&gt;</code>, and keeps the packs it could read; the others mix with their keys on channels 1 to 4 until set again. Edit shows once the pack's base has sent its roster, within a second of the pack joining. The keys go to the pack's base too, for the pack's tiles; until there is base firmware to pass them on, a pack still shows CH 1 to CH 4 whatever its keys are mixed by.</p>
+<p>To try it without boards, in a second terminal:</p>
+<pre><code>go run ./cmd/otc-sim -packs 6 -seconds 20 -loss 5</code></pre>
+<p>a base with six simulated packs, each talking a tone in turn, with 5 % of uplinks lost. The report shows, per pack, how many downlinks came back, how much of the others' talking it heard, and that it never heard itself.</p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/OPERATING.md">View source on GitHub</a></div>
+    <nav class="pn"><span></span><a class="r" href="architecture.html"><small>Next →</small>Architecture</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air protocol · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Air protocol: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a class="cur" href="protocol.html">Protocol</a>
+<div class="sub"><a href="#air">Air</a><a href="#frame">Frame</a><a href="#hopping">Hopping</a><a href="#finding-and-joining-a-cell">Finding and joining a cell</a><a href="#packets">Packets</a><a href="#security">Security</a><a href="#pairing">Pairing</a><a href="#control-messages">Control messages</a><a href="#talk-keys">Talk keys</a><a href="#base-and-server">Base and server</a></div>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Firmware</div>
+    <h1>Air protocol</h1>
+
+    <div class="md"><p>Version 0: still changing until milestone 3. The C code in <code>common/</code> is the reference; the Go server mirrors it and both are tested against the same byte vectors (in <code>common/test/</code>). Multi-byte fields are little-endian.</p>
+<p>Not covered yet: Ethernet messages between base and server, and audio encryption.</p>
+<h2 id="air">Air</h2>
+<p>FLRC at 2.6 Mb/s with 3/4 coding, 16-bit preamble, 32-bit sync word, variable length with a 16-bit CRC (<code>components/otc_radio</code>). Time on air is <code>otc_airtime_us</code> in <code>protocol.h</code>, the LR20xx driver's own formula:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Packet</th><th>Bytes</th><th>On air</th></tr></thead>
+<tbody>
+<tr><td>Join request</td><td>18</td><td>120 µs</td></tr>
+<tr><td>Beacon, full slot table and a join acknowledgement</td><td>51</td><td>256 µs</td></tr>
+<tr><td>Uplink or downlink, largest</td><td>72</td><td>342 µs</td></tr>
+</tbody></table></div>
+<p>The sync word ends 19 µs into a packet; that is when the receiver time-stamps it.</p>
+<h2 id="frame">Frame</h2>
+<p>Every cell runs a 20 ms frame, and hops to a new channel every frame.</p>
+<pre><code>| beacon | join | uplink 0 .. n-1 | mix gap | downlink 0 .. n-1 | idle |
+0                                                                  20 ms</code></pre>
+<ul><li><strong>Beacon:</strong> the base, every frame. It carries the frame counter, the slot times and who owns each slot, so a pack needs no timing compiled in: change the slot plan on the base and every pack follows.</li><li><strong>Join slot:</strong> a pack that has the network key asks for a slot here.</li><li><strong>Uplink slot:</strong> one per pack, every frame, talking or not. A pack that is not talking sends the 8-byte header only.</li><li><strong>Mix gap:</strong> time for the mixer to turn uplinks into mixes.</li><li><strong>Downlink slot:</strong> one per pack, carrying that pack's personal mix.</li></ul>
+<p>Slot times travel in the beacon in 20 µs units (so 20 µs to 5.1 ms each). <code>otc_layout_*</code> in <code>frame.h</code> computes where each slot starts. The default plan (<code>otc_cell_default_config</code>):</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Time</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Beacon</td><td>700 µs</td><td>256 µs on air, then about 320 µs for the pack to read it and prepare its join request (measured on the first beltpack), and margin</td></tr>
+<tr><td>Join</td><td>300 µs</td><td>120 µs on air, and time for the base to turn round to uplink slot 0</td></tr>
+<tr><td>Uplink, each of 12</td><td>480 µs</td><td>342 µs on air, the receive guard, the timing error and the radio's turnaround</td></tr>
+<tr><td>Mix gap</td><td>2000 µs</td><td>The base or server mixes the previous frame's uplinks; see ARCHITECTURE.md, "Latency"</td></tr>
+<tr><td>Downlink, each of 12</td><td>480 µs</td><td>As the uplink</td></tr>
+</tbody></table></div>
+<p>That is 14.5 ms, leaving 5.5 ms idle. A longer gap (up to 5.1 ms) is there for mixing in the same frame later.</p>
+<h2 id="hopping">Hopping</h2>
+<p>The channel for a frame is <code>otc_hop_channel(seed, frame counter, channel count)</code>. Each run of <em>n</em> frames uses every channel once in a shuffled order, the order changes every run, and no channel is used twice running. Cells with different seeds collide on about one frame in <em>n</em>.</p>
+<p>The seed is <code>otc_hop_seed(network ID, cell ID)</code>. Both IDs are in every beacon, so one beacon is enough for a pack to follow the cell. The seed is not secret: anyone can follow the hopping by listening anyway.</p>
+<h2 id="finding-and-joining-a-cell">Finding and joining a cell</h2>
+<ol><li><strong>Scan.</strong> The pack parks on one channel for 2*n* + 1 frames, which is long enough for the cell's hopping to come round to it, then moves to the next channel and the other antenna. It takes a beacon only if:</li><li>the version and network ID match;</li><li>the hop sequence for that beacon's frame counter really lands on the channel it was heard on.</li><li><strong>Join.</strong> Locked to the beacons, the pack sends a join request in the join slot of a frame whose beacon says the slot is open. The base opens the join slot only while it has a free slot. If no answer comes within 8 frames, the pack asks again. Each new request goes out at random, with a chance of 1, ½, ¼ and then ⅛ per open frame, so two packs whose requests collided are unlikely to collide again.</li><li><strong>Answer.</strong> The base gives the pack its pack ID and a slot. A pack that has joined before gets the same pack ID, remembered by its permanent ID while the base runs. The answer goes out in the next 4 beacons, and the slot table in the same beacons already lists the pack. The pack accepts it only if the tag matches its latest request.</li><li><strong>Connected.</strong> The pack sends an uplink every frame and listens for its downlink. When a beacon is missed it carries on from its frame clock, so audio keeps flowing. It listens for beacons on antennas A and B in turn, and sends and receives audio on whichever has been stronger recently.</li></ol>
+<p><strong>Keeping a slot.</strong> The base frees a slot after 250 missed uplinks in a row (5 s). A pack that loses the beacon lock (25 missed beacons, half a second) scans again. If the base still lists it in its old slot when it finds the cell, it goes straight back to sending, keeping its control-message numbers. A pack whose slot no longer lists it joins again.</p>
+<p>Default channel plan: 7 channels, 918.0 to 927.0 MHz, 1.5 MHz apart (<code>hop.h</code>). This is a radio band setting: it changes only with Will's say-so.</p>
+<h2 id="packets">Packets</h2>
+<p>Byte 0 of every packet is the type (high four bits) and flags (low four bits). A flag bit with no meaning yet is sent as 0 and ignored when received, so a later version can give it one.</p>
+<h3 id="uplink-type-4-8-bytes-control-audio-4-byte-tag-at-most-72-bytes-in-all">Uplink (type 4): 8 bytes + control + audio + 4-byte tag, at most 72 bytes in all</h3>
+<p>The tables below are the packet before protection (at most 68 bytes); see Security for the tag and encryption. A full Opus frame (60 bytes) fills the packet by itself. When a control block does not fit beside a frame's audio, the block goes and that frame's audio is left out (the codec's loss recovery fills it in from the next frame). Control blocks are rare, so this costs little.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Byte</th><th>Field</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Type 4. Flags: 8 = control block follows, 4 = no audio, 2 = talking to the last caller (Reply)</td></tr>
+<tr><td>1</td><td>Pack ID, 1 to 254</td></tr>
+<tr><td>2–3</td><td>Sequence: low 16 bits of the frame counter</td></tr>
+<tr><td>4</td><td>Low four bits: talk keys open (bit <em>n</em> = key <em>n</em>+1). High four bits: keys being called on</td></tr>
+<tr><td>5</td><td>Battery percent in bits 0–6, bit 7 = charging</td></tr>
+<tr><td>6</td><td>Low four bits: downlink signal strength step. High four bits: downlinks missed in the last 16 frames</td></tr>
+<tr><td>7</td><td>Low four bits: control acknowledgement. High four bits: control number</td></tr>
+<tr><td>…</td><td>Control block, if flagged: length (type + payload), type, payload (up to 22 bytes)</td></tr>
+<tr><td>…</td><td>One Opus frame (up to 60 bytes), if any</td></tr>
+<tr><td>…</td><td>Tag, 4 bytes (Security)</td></tr>
+</tbody></table></div>
+<p>The key and call bits are resent every frame, so a lost packet cannot leave a talk stuck open.</p>
+<h3 id="downlink-type-5-same-shape">Downlink (type 5): same shape</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Byte</th><th>Field</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Type 5. Flags: 8 = control block follows, 4 = no audio (play silence), 2 = you are being called</td></tr>
+<tr><td>1</td><td>Pack ID</td></tr>
+<tr><td>2–3</td><td>Sequence</td></tr>
+<tr><td>4</td><td>Caller's pack ID, 0 if none</td></tr>
+<tr><td>5</td><td>Low four bits: someone is talking on the channel behind key <em>n</em>+1. High four bits: keys to flash for a call</td></tr>
+<tr><td>6</td><td>The base's view of this pack's uplink: signal step and losses, as in the uplink</td></tr>
+<tr><td>7</td><td>Control acknowledgement and number</td></tr>
+</tbody></table></div>
+<p>Signal strength steps are 5 dB: step 0 is −110 dBm or weaker, step 15 is −35 dBm or stronger.</p>
+<h3 id="beacon-type-1-15-bytes-one-byte-per-slot-optional-control-block-4-byte-tag">Beacon (type 1): 15 bytes + one byte per slot + optional control block + 4-byte tag</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Byte</th><th>Field</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Type 1. Flags: 8 = join slot open, 4 = a server is mixing, 2 = server expected but quiet, 1 = control block follows</td></tr>
+<tr><td>1</td><td>Protocol version</td></tr>
+<tr><td>2–3</td><td>Network ID</td></tr>
+<tr><td>4</td><td>Cell (base) ID</td></tr>
+<tr><td>5–8</td><td>Frame counter</td></tr>
+<tr><td>9</td><td>Number of slot pairs, 1 to 12</td></tr>
+<tr><td>10–14</td><td>Beacon, join, uplink, gap and downlink times, each in 20 µs units</td></tr>
+<tr><td>15…</td><td>Pack ID in each slot, 0 = free</td></tr>
+<tr><td>…</td><td>Control block, if flagged: a join answer</td></tr>
+<tr><td>…</td><td>Tag: SipHash-2-4 over everything before it, keyed with the network key, 4 bytes little-endian</td></tr>
+</tbody></table></div>
+<p>A pack ignores a beacon whose slot plan does not fit in 20 ms, or that says a server is both mixing and missing.</p>
+<h3 id="join-request-type-2-18-bytes">Join request (type 2): 18 bytes</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Byte</th><th>Field</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Type 2</td></tr>
+<tr><td>1</td><td>Protocol version</td></tr>
+<tr><td>2–3</td><td>Network ID</td></tr>
+<tr><td>4–9</td><td>The pack's permanent ID (its MAC address)</td></tr>
+<tr><td>10–13</td><td>A fresh random number</td></tr>
+<tr><td>14–17</td><td>Tag: SipHash-2-4 over bytes 0–13 and the current frame counter, keyed with the network key</td></tr>
+</tbody></table></div>
+<p>The base answers with a control block of type <code>JOIN_ACK</code> in a beacon: the pack's permanent ID, its new pack ID, its slot, and a tag over those and the request's random number. A stranger without the key cannot make a valid request, a recorded request fails in any later frame, and a pack only accepts the answer to its own latest request.</p>
+<h2 id="security">Security</h2>
+<p>Every packet but the join request (which has its own tag) carries a 4-byte tag, so a radio without the network key can neither steer packs nor talk into the show, and cannot listen.</p>
+<ul><li><strong>Beacons</strong> are readable (a pack must see the slot plan before it has a session) and tagged with SipHash-2-4 under the network key. A pack drops a beacon whose tag is wrong, so a stranger's or a forged beacon is never followed.</li><li><strong>Session key.</strong> When a pack joins, both ends make a key for that join alone: AES-128 with the network key over <code>&#x27;S&#x27;</code>, the pack's permanent ID (6 bytes), the request's random number (4 bytes, little-endian), the frame the request was sent in (4 bytes, little-endian) and the new pack ID. A fresh join always gives a fresh key.</li><li><strong>Uplinks and downlinks</strong> are AES-128-CCM (NIST SP 800-38C) with a 4-byte tag and a 2-byte length field. The 8-byte header is authenticated but left readable; the control block and audio are encrypted. The 13-byte nonce is: direction (0 up, 1 down), pack ID, the full 32-bit frame counter (little-endian), network ID (little-endian), cell ID, then four zeros. A key and nonce never repeat within a session, and a packet replayed in another frame fails.</li><li>A packet whose tag fails is dropped and counted (<code>bad_tags</code>) as if it were lost. Audio is never held up by it.</li><li>A locked pack drops a beacon whose frame counter is not the one it expects, and a pack that scans and finds its cell counting from a frame it has already sealed in forgets its session and joins again, so a recorded beacon cannot wind it back into used nonces (<code>stale_beacons</code>).</li><li>A pack that returns to a kept slot without having joined (after losing the cell briefly) keeps its session; one that sends a new join request waits for the answer, because the base will have made a new key.</li></ul>
+<p>A 4-byte tag lets a forger hit one packet in 4 billion tries, at most 50 tries a second per slot: fine for a show, where a forged packet is at worst one 20 ms frame of noise. Tests and Go mirror: <code>common/src/crypto.c</code>, <code>server/protocol/crypto.go</code>, vectors <code>common/testdata/vectors.txt</code> (<code>session</code>, <code>seal</code>, <code>bcnseal</code>).</p>
+<h2 id="pairing">Pairing</h2>
+<p>How a new pack gets the network ID and key from a base with nothing typed (<code>common/src/pair.c</code>; the person's side is in <code>docs/OPERATING.md</code>, "Pairing a pack"). An X25519 key swap (RFC 7748) over the air, checked by a 4-digit code that both screens show: a radio in the middle would have to swap keys with each end separately, and the two codes would then differ.</p>
+<ol><li><strong>The base opens pairing</strong> for a while (2 minutes on the test base). Its beacon carries a control block of type <code>PAIR_OPEN</code> (0x03) whose payload is the base's name (0 to 12 bytes), whenever no join answer is waiting to go out.</li><li><strong>The pack in pairing mode</strong> takes beacons without checking their tag (it has no key yet), but only follows one with <code>PAIR_OPEN</code>. It sends a <strong>pairing hello</strong> (type 3, 14 bytes) in the join slot: type, protocol version, the base's network ID (2 bytes), its permanent ID (6), a fresh random number (4). No tag.</li><li><strong>The base gives it a slot</strong> like a join answer: a <code>PAIR_SLOT</code> (0x04) block in the beacon, 12 bytes: the pack's permanent ID, the hello's random number, a pack ID and a slot. A pairing slot carries no audio and has no session.</li><li><strong>In its uplink slot</strong> the pack sends <strong>pairing up</strong> (type 6, 36 bytes): type, pack ID, the frame's low 16 bits, its 32-byte X25519 public key. It repeats it every frame until answered.</li><li><strong>The base works out the answer away from its radio</strong> (X25519 takes about 110 ms on an ESP32-S3) and meanwhile answers in the downlink slot with an empty <strong>pairing down</strong> (type 7, 4 bytes: type, pack ID, frame low 16 bits). Once ready, flag 0x08 is set and 56 bytes follow: the base's public key (32), the network key sealed (16) and its tag (8).</li><li><strong>Both ends</strong> compute <code>SHA-256(&quot;OTC pair 0&quot; | shared secret | base public key | pack public key)</code>. Bytes 0–15 are the pairing key; bytes 16–19, big-endian, modulo 10000, are the <strong>code</strong>. An all-zero shared secret (a bad public key) is refused. The network key is sealed with AES-128-CCM under the pairing key, 8-byte tag, 13-byte nonce <code>&#x27;P&#x27;</code> | permanent ID (6) | network ID (2, little-endian) | four zeros, and the network ID and permanent ID (little-endian ID first) authenticated.</li><li><strong>The person compares the codes</strong> on the base and the pack and holds <strong>Function</strong> on the pack if they match. Only then does the pack store the network ID and key and join as usual. Nothing on the base changes.</li></ol>
+<p>Neither end keeps its X25519 key pair after pairing; both are made afresh each time. A base answers one pack at a time; the slot is freed like a lost pack's when the pack goes quiet. Tests and Go mirror: <code>common/test/test_pair.c</code> (RFC 7748 and FIPS 180-4 vectors), <code>test_link</code> <code>test_pairing</code> and <code>test_pairing_edges</code> (a full pairing beside a pack talking, a closed window, a slow base, a radio in the middle), <code>server/protocol/pair.go</code>, vectors <code>common/testdata/vectors.txt</code> (<code>sha256</code>, <code>pairing</code>, <code>pairhello</code>, <code>pairslot</code>, <code>pairup</code>, <code>pairdown</code>).</p>
+<h2 id="control-messages">Control messages</h2>
+<p>Configuration, key profiles and levels must arrive even though audio is never resent. Each header carries a 4-bit control number and a 4-bit acknowledgement. The sender repeats its control block in every packet until the other end acknowledges that number, then sends the next. Numbers run 1 to 15 and wrap; 0 means "none yet". Both ends start again from zero when a pack joins. See <code>ctrl.h</code>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Type</th><th>Message</th><th>Direction</th></tr></thead>
+<tbody>
+<tr><td>0x01</td><td>Join answer</td><td>beacon</td></tr>
+<tr><td>0x02</td><td>Join refused</td><td>beacon</td></tr>
+<tr><td>0x03</td><td>Pairing open (the base's name)</td><td>beacon</td></tr>
+<tr><td>0x04</td><td>Pairing slot</td><td>beacon</td></tr>
+<tr><td>0x10</td><td>Key profile</td><td>to pack</td></tr>
+<tr><td>0x11</td><td>Listen levels</td><td>both</td></tr>
+<tr><td>0x12</td><td>Name</td><td>to pack</td></tr>
+<tr><td>0x13</td><td>Configuration</td><td>to pack</td></tr>
+<tr><td>0x14</td><td>Talk off</td><td>to pack</td></tr>
+<tr><td>0x15</td><td>Talkers</td><td>to pack</td></tr>
+</tbody></table></div>
+<p>Payload formats for 0x02 and 0x13 are defined in milestone 4.</p>
+<p><strong>Key profile (0x10)</strong>, 4 bytes, key 1 first: the key's channel (0 to 15, shown as CH 1 to CH 16) in bits 0–3, talks on it (bit 4), listens to it (bit 5); bits 6–7 are zero, or the message is refused. A key that neither talks nor listens has no channel. Until a pack is given one it uses key n on channel n-1, talking and listening; it keeps the last one given for the next switch-on. A key that may not talk neither talks nor calls (its bit never goes up in the uplink); the server mixes by the same profile in any case. <code>otc_key_profile_encode</code> and <code>_decode</code>, mirrored in <code>server/protocol</code> and checked against the <code>keyprofile</code> and <code>keyprofilebad</code> vectors.</p>
+<p><strong>Name (0x12)</strong>, 1 to 12 bytes of printable ASCII, no terminator: the pack's name for this show ("DSM", "FLY L"). The pack shows it in place of its number (the first 10 characters fit the status bar). An empty payload clears it.</p>
+<p><strong>Talk off (0x14)</strong>, 1 byte: talk keys to close (bit n = key n+1; 0x0F = all). The base's "all talk off". The pack closes them, latched or held (a held key stays closed until it is pressed again), buzzes once and says so.</p>
+<p><strong>Talkers (0x15)</strong>, 4 bytes: the pack ID talking on each key's channel, key 1 first, 0 for nobody or someone who is not a pack (the base's own keys, the server). Sent when it changes; with several talkers on one channel, the one who started first. The pack shows it beside the activity light ("P7 on CH 2").</p>
+<p><strong>Listen levels (0x11)</strong>, 4 bytes: the listen level of talk keys 1 to 4, 0 (off) to 15 (full), one byte each. A pack sends it whenever a dial changes a level and again after every join; the base answers with its own when it changes them (for example from the web UI), and the pack takes those as its new levels.</p>
+<h2 id="talk-keys">Talk keys</h2>
+<p><code>keys.h</code> holds the key behaviour used by both the pack and the base's operator keys:</p>
+<ul><li><strong>Latching:</strong> each press toggles talk.</li><li><strong>Momentary:</strong> talk while held.</li><li><strong>Auto:</strong> a tap latches; a hold (400 ms or more) talks only while held; any press on a latched key unlatches it.</li><li><strong>Reply:</strong> the pack's Function button, held, sets <code>reply</code> in the uplink and sends audio: the base routes it to the pack that last called (the downlink's <code>caller_id</code>).</li><li><strong>Call:</strong> a second tap within 350 ms of a tap sends a call on that key, for as long as it is held and at least one second. A double-tap leaves the key's talk state as it was before the first tap.</li></ul>
+<p>The three times are settings.</p>
+<h2 id="base-and-server">Base and server</h2>
+<p>Over the show network, a base and the mixer server swap one UDP datagram per cell per frame (<code>server/wire</code>; the server listens on port 4950 by default). Bases keep the frame clock; the server only follows the frame numbers it is sent. Little-endian.</p>
+<p><strong>Header, 12 bytes:</strong> magic <code>0x544F</code> ("OT"), version 1, type (1 Up, 2 Down, 3 Roster, 4 Config), network ID (2), cell ID, number of entries (at most 12, one per slot), frame counter (4). Up: the frame whose uplinks these are. Down: the frame whose downlink slots are to carry them, the next one.</p>
+<p><strong>Up entry</strong> (base to server, one per uplink heard), 8 bytes then the audio: pack ID; talk keys (bits 0–3), Reply (bit 4) and levels known (bit 5); keys calling (bits 0–3); battery % (bits 0–6) and charging (bit 7); signal strength (dBm, signed); listen levels of keys 1 and 2 (low and high four bits), then of keys 3 and 4; audio length (0 to 60); the Opus frame as the pack sent it. The levels are the pack's latest LEVELS message; until it has sent one since joining, "levels known" is clear and the server keeps what it had.</p>
+<p><strong>Down entry</strong> (server to base, one per pack), 10 bytes then the audio: pack ID; flags (bit 0: someone is calling it); activity (bits 0–3: someone is talking on that key's channel); caller's pack ID (0 none); keys to flash for the call (bits 0–3); the pack talking on each key's channel (4 bytes, key 1 first, 0 nobody: whoever started first, never the pack itself); audio length (0 to 60, 0 for silence); that pack's mix as one Opus frame. The base sends the talkers on to the pack as a TALKERS message whenever they change.</p>
+<p><strong>Roster</strong> (type 3, base to server, once a second and whenever a pack joins or leaves): every pack holding a slot, 7 bytes each: pack ID, then its permanent ID (MAC, 6 bytes). The server keys a pack's name and key profile by its permanent ID, since pack IDs are given out afresh at each join. Sent as a whole each time, so a lost one is put right by the next.</p>
+<p><strong>Config</strong> (type 4, server to base, once a second): one entry per pack in that base's latest Roster: pack ID, its key profile (the 4 bytes of a KEY_PROFILE message: as set on the server's page, else the default the server mixes it by), name length (0 to 12), then the name (printable ASCII; empty when none is set). The base is to pass each on to the pack, in a KEY_PROFILE (0x10) and a NAME (0x12) message, whenever it differs from the one last sent, so the pack's tiles show its channels and its top line its name.</p>
+<p>What changes rarely travels as state in every datagram rather than as messages, so a lost datagram costs nothing the next one does not put right, and nothing needs acknowledging. A full datagram is 852 bytes, inside any network's MTU. The server mixes a frame as soon as every base heard from in the last second has sent its Up for it, or 6 ms after the first arrived; an Up later than that is counted as late and dropped. No base firmware speaks this yet; <code>server/sim</code> stands in for one. Tests: <code>server/wire</code> (round trips, truncation, fuzzing) and <code>server/serve</code> (a simulated base against the real server on the loopback).</p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/PROTOCOL.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="architecture.html"><small>← Previous</small>Architecture</a><a class="r" href="bringup.html"><small>Next →</small>Bring-up guide</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

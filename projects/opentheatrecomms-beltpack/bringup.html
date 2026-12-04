@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board bring-up · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Board bring-up: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a class="cur" href="bringup.html">Bring-up guide</a>
+<div class="sub"><a href="#one-time-setup-on-the-mac">One-time setup on the Mac</a><a href="#beltpack">Beltpack</a><a href="#milestone-1-on-a-beltpack-the-audio-loop">Milestone 1 on a beltpack: the audio loop</a><a href="#milestone-2-on-two-beltpacks-the-radio-link">Milestone 2 on two beltpacks: the radio link</a><a href="#base-station">Base station</a></div>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Firmware</div>
+    <h1>Board bring-up</h1>
+
+    <div class="md"><p>How to flash the test apps, what each test should show, and what a failure usually means.</p>
+<p><strong>Status:</strong> both test apps build and cover every test in the brief. Nothing here has run on real boards yet: treat the first session as a test of the test apps too, and send the log whatever happens.</p>
+<h2 id="one-time-setup-on-the-mac">One-time setup on the Mac</h2>
+<p>ESP-IDF v6.1 is installed in <code>~/esp/esp-idf-v6.1</code>. In each new terminal, before building or flashing:</p>
+<pre><code>. ~/esp/esp-idf-v6.1/export.sh</code></pre>
+<h2 id="beltpack">Beltpack</h2>
+<p>Before powering a board for the first time: check for shorts from 3V3, SYS and VBUS to GND with a meter (test pads TP4, TP2, TP1 and TP5), and check the 10-way link cable is pin 1 to pin 1 (a reversed cable puts 3.3 V on a dial line).</p>
+<h3 id="build">Build</h3>
+<pre><code>cd Firmware/bringup/beltpack_test</code></pre>
+<pre><code>idf.py build</code></pre>
+<h3 id="first-flash-of-a-new-board">First flash of a new board</h3>
+<p>The regulator is only on while the side button is held or the firmware holds it on, and a blank module has no firmware.</p>
+<ol><li>Power the board: a cell on J11 (pin 1 is +), or just the USB cable.</li><li><strong>Hold the side button down and keep it down.</strong></li><li>Plug in USB. A serial port named <code>/dev/cu.usbmodem…</code> should appear (<code>ls /dev/cu.usbmodem*</code>).</li><li>Flash, still holding the button:</li></ol>
+<pre><code>idf.py -p /dev/cu.usbmodemXXXX flash monitor</code></pre>
+<ol start="5"><li>When the test menu appears, let go. The app has latched the power on.</li></ol>
+<p>If no port appears, or it keeps appearing and vanishing (a blank module restarts in a loop): unplug, short test pad <strong>TP7 (IO0) to ground</strong>, hold the side button, plug in, and flash. Remove the short afterwards.</p>
+<p>Later flashes should need no button: the app latches the power pin so it survives the restart into the flashing mode. That is not proven on hardware yet. If the port vanishes part-way through a flash, hold the button and try again, and tell me.</p>
+<p><strong>Since 2026-12-03 the beltpack app uses its own partition table</strong> (two app slots, <code>beltpack/partitions.csv</code>). The first flash after that change must be a full <code>idf.py flash</code> (bootloader, table and app), not <code>app-flash</code>. Settings survive it: NVS did not move. After that, firmware can also go in from setup mode's page (<code>docs/OPERATING.md</code>).</p>
+<p>To leave the monitor: <code>Ctrl-]</code>. To save a log to send:</p>
+<pre><code>idf.py -p /dev/cu.usbmodemXXXX monitor | tee beltpack1.log</code></pre>
+<h3 id="running-tests">Running tests</h3>
+<p>Type a test's name or number, <code>auto</code> for the tests that need nobody, or <code>all</code> for everything in order. Each check prints what it read and what it expected:</p>
+<pre><code>[  12345] == 3 i2c: I2C scan: every chip at its address, nothing extra
+[  12351]    ok    main expander: 0x21 answers
+[  12352]    FAIL  MAX17048 fuel gauge: 0x36 does not answer: powered from the cell: is a battery fitted?
+[  12360] RESULT i2c: FAIL (1 of 10 checks failed)</code></pre>
+<p>To save a run to a file (to send, or compare later), <code>tools/console.py</code> types the commands and records everything:</p>
+<pre><code>python tools/console.py -p /dev/cu.usbmodemXXXX --reset --log beltpack-bringup.log auto</code></pre>
+<p>On a bare ESP32-S3 board with none of the beltpack's chips, <code>auto</code> takes about a second: <code>chip</code> passes and every other test fails at once with its hint, nothing hangs (checked on a LOLIN S3 Pro).</p>
+<p>Run <code>auto</code> first. Fix what it finds before the hands-on tests: most of them depend on I2C working.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Test</th><th>What it does</th><th>A pass looks like</th><th>If it fails</th></tr></thead>
+<tbody>
+<tr><td><code>chip</code></td><td>Reads the module's flash and PSRAM sizes, ID and last reset reason</td><td>8 MB flash, 8 MB PSRAM</td><td>Wrong module variant, or a module fault. A reset reason of "brown-out" means the 3.3 V rail dipped</td></tr>
+<tr><td><code>power</code></td><td>Checks PWR_HOLD reads high and the side button reads released</td><td>Both as expected, and the app keeps running with the button released</td><td>Pack dies on release: D3, R7, R9 or IO17. Button reads pressed with nothing touching it: Q2 or SW1</td></tr>
+<tr><td><code>i2c</code></td><td>Checks the bus idles high, then looks for every chip</td><td>0x18, 0x1A, 0x20, 0x21, 0x28, 0x36, 0x3C, 0x3D answer and nothing else</td><td>One chip missing: that chip's joints or supply. All top-board chips missing (0x20, 0x28, 0x3C, 0x3D): link cable. Nothing at all: SDA or SCL shorted. 0x36 missing: no battery. An extra address: a wrong address strap</td></tr>
+<tr><td><code>expanders</code></td><td>Reads all 32 expander pins at rest</td><td>Buttons and unused pins read 1, OLED reset and LED enable read 1</td><td>A 0 on an unused pin is a solder bridge to ground. A 0 on a button is a stuck or bridged switch</td></tr>
+<tr><td><code>gauge</code></td><td>Reads the fuel gauge</td><td>A MAX17048 version, 3.0 to 4.35 V, 0 to 100 %</td><td>No answer: no battery, or the TDFN's joints. Voltage far from a meter reading on J11: gauge joints</td></tr>
+<tr><td><code>charger</code></td><td>Reads the charger's status pins and USB present</td><td>USB present = 1 (the console is on USB), and not "charging" and "done" together</td><td>USB present 0: R10/R11. "Idle" with a flat battery fitted: no thermistor and R5 not fitted, or TP4056 joints</td></tr>
+<tr><td><code>accel</code></td><td>Reads the accelerometer ID and ten samples</td><td>ID 0x33, total about 1000 mg with the board still</td><td>No answer or wrong ID: the LGA's hidden joints (reflow it; there is a spare). Stuck values: same</td></tr>
+<tr><td><code>keys</code></td><td>Waits for each of the 8 buttons to be pressed and released</td><td>All 8 seen, and the interrupt line goes low on a press</td><td>One never seen: that switch or its expander pin. Interrupt never low: INT line (IO16, link cable pin 5)</td></tr>
+<tr><td><code>dials</code></td><td>Asks for 5 clicks each way on each dial</td><td>At least 4 steps each way, opposite signs, the other dial still</td><td>No steps: A/B not arriving (link cable pins 6 to 9). Same sign both ways: one phase stuck. Other dial moves: lines shorted. It also prints steps per click: tell me the number</td></tr>
+<tr><td><code>leds</code></td><td>Resets the LED driver, then lights each light red, green, blue</td><td>Each light shows the three colours in that order, then all white together</td><td>Chip not answering: EN low or QFN joints. Wrong colour order or one colour missing on one light: that LED's orientation or joints</td></tr>
+<tr><td><code>oled</code></td><td>Resets the panel, lights every pixel, then shows a test picture</td><td>Solid white, then a border on all four edges with "TOP LEFT" at the top left</td><td>Blank: tail soldering (pins 11 to 13 are I2C, 17 is reset, 26 to 29 the pump capacitors). A missing edge or a noisy stripe: tell me, the column offset needs changing. Upside down: tell me</td></tr>
+<tr><td><code>motor</code></td><td>Three buzzes</td><td>You feel them</td><td>Q4, D11, motor leads</td></tr>
+<tr><td><code>lamp</code></td><td>Flashlight on for 1.5 s</td><td>It lights</td><td>D10 polarity, R34, Q3</td></tr>
+<tr><td><code>codec</code></td><td>Starts I2S and the codec, checks its ID and reads a register back</td><td>Device ID 0x01A, register 6 reads back 0x000</td><td>No answer or wrong ID: the QFN's joints, or its 3.3 V through FB1. Read-back wrong: SDA joint</td></tr>
+<tr><td><code>tone</code></td><td>Plays a 1 kHz tone in the XLR earpiece, then in both 3.5 mm earpieces</td><td>You hear both, at a comfortable level</td><td>Neither: I2S lines (IO4, IO5, IO6, IO15). XLR silent: R27/R28, the J3 wires, a bridge on R29. One 3.5 mm ear silent: C35/C36 or the jack</td></tr>
+<tr><td><code>xlr</code></td><td>Loops the XLR mic to its earpiece for 10 s and prints the level every second</td><td>You hear yourself; speech reaches above −40 dBFS and stays below −1 dBFS</td><td>Samples all identical: DIN (IO7) or MCLK. Very low level: mic wiring (J3 pins 1 and 2, R20, C29), or the dynamic mic needs the optional preamp. Send me the "quietest second" figure</td></tr>
+<tr><td><code>jack</code></td><td>The same for the 3.5 mm headset</td><td>As above</td><td>Very low level: no mic bias (R32), C37, or a 3-pole plug</td></tr>
+<tr><td><code>sense</code></td><td>Reads the jack sense voltage with the bias off, on, and after you plug a headset in</td><td>Under 0.2 V, about 2.9 V, then clearly lower</td><td>0 V with bias on: MICBIAS, R32 or R33. No drop when plugged: a headset without a mic. Send me the three numbers: they set the thresholds</td></tr>
+<tr><td><code>radio</code></td><td>Resets the radio, loads Semtech's chip patch, calibrates, then checks the ID, error flags, supply, interrupt line and SPI speeds</td><td>Version 01.18, patch loaded, no error flags, about 3300 mV, interrupt line rises, no wrong reads up to 4 MHz</td><td>"Stopped at: read version" with BUSY stuck high: BUSY (IO14), NRESET (IO47) or the module's 3.3 V (FB2). Version 00.00 or FF.FF: an SPI line (IO10 to IO13, R13 to R16). "Crystal did not start": the module. Interrupt never rises: DIO6 (IO21). Send me the fastest clean SPI speed</td></tr>
+<tr><td><code>off</code></td><td>Releases the power latch (run by name only)</td><td>The pack switches off, even on USB. The side button turns it back on</td><td>Still running: side button held, or D2/D3/R7</td></tr>
+</tbody></table></div>
+<p>Things to tell me from the first session, because the firmware depends on them:</p>
+<ol><li>Did a second flash work without holding the button?</li><li>The dial test's "steps per click" for each dial.</li><li>Whether the OLED picture is the right way up, with all four border edges.</li><li>From <code>xlr</code>, <code>jack</code> and <code>sense</code>: the level and voltage figures they print.</li><li>Whether "USB present" reads 0 when you unplug USB while running on the battery (watch for the OLED staying on; a later version shows it on screen).</li></ol>
+<h3 id="radio-tests-with-two-boards">Radio tests with two boards</h3>
+<p>These transmit, so fit antennas first (or 50 ohm loads). They are run by name, not by <code>all</code>. All of them use 921.5 MHz.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Test</th><th>What it does</th><th>A pass looks like</th><th>If it fails</th></tr></thead>
+<tbody>
+<tr><td><code>pong [seconds]</code></td><td>Answers pings for 3 minutes (or the time given). Start this on one board first</td><td>"N pings answered"</td><td>Nothing heard: the other board's <code>ping</code> is not running, or an antenna or U.FL lead is off</td></tr>
+<tr><td><code>ping [dBm] [count]</code></td><td>Sends 200 pings at 0 dBm (or as given) and reports how many were answered, the signal strength each way, how far it is above the noise, the frequency offset and the round-trip time</td><td>Nearly all answered with the boards a metre apart</td><td>"Did not finish sending": the PA or the interrupt line. All lost at a metre: antenna path (C16, the switch U7, C18/C19, U.FL). Send me the whole report</td></tr>
+<tr><td><code>ant [dBm]</code></td><td>60 pings on antenna A, then 60 on antenna B</td><td>Both answered. Then unplug one antenna and run it again: that side should drop by 20 dB or more</td><td>No difference with an antenna unplugged: the switch is not switching (IO48, R18, U7)</td></tr>
+<tr><td><code>carrier [seconds] [dBm] [kHz]</code></td><td>A steady unmodulated carrier, by default 15 s at +10 dBm on 921.5 MHz, for a spectrum analyser, SDR or power meter</td><td>A single clean line at the set frequency</td><td>Nothing: PA or antenna path. Off frequency by more than about 20 kHz: tell me</td></tr>
+</tbody></table></div>
+<p>FLRC gives no signal-to-noise figure, so the report shows how far each reply was above the board's measured noise floor instead. For a range walk: <code>pong 600</code> on one board, then repeat <code>ping 10</code> on the other as you move away.</p>
+<h2 id="milestone-1-on-a-beltpack-the-audio-loop">Milestone 1 on a beltpack: the audio loop</h2>
+<p>Once a beltpack passes its bring-up tests, flash the real firmware instead:</p>
+<pre><code>cd Firmware/beltpack</code></pre>
+<pre><code>idf.py -p /dev/cu.usbmodemXXXX build flash monitor</code></pre>
+<p>With no base in range you hear only sidetone (your own voice at once, inside the codec chip): the earpiece now carries the radio. To hear yourself a moment later through Opus, as in milestone 1, use <code>set loop codec</code>; or <code>radio sim</code> then <code>radio talk 1</code> to go through the whole radio link to a virtual base and back. Type <code>help</code> for the commands. The ones that matter:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>stats</code></td><td>Measurements since the last <code>stats</code>: encode and decode time per frame, CPU share, mic level, stack left</td></tr>
+<tr><td><code>watch 30</code></td><td>The same, once a second for 30 s</td></tr>
+<tr><td><code>show</code></td><td>Every setting, what it allows, and which headset is in use</td></tr>
+<tr><td><code>set loop codec</code> / <code>direct</code> / <code>off</code> / <code>radio</code></td><td>Opus loopback, Opus bypassed (to compare), silence (sidetone only), or back to the radio (the default)</td></tr>
+<tr><td><code>radio</code></td><td>The link: looking for a base, joining or connected, signal per antenna, counters, timing, radio health</td></tr>
+<tr><td><code>radio sim [ppm] [loss]</code></td><td>Use a virtual base on this chip instead of the LR2021 (default: its clock 25 ppm off, no loss). <code>radio real</code> goes back</td></tr>
+<tr><td><code>radio pair [s]</code></td><td>Put the virtual base (or the test base, <code>radio base</code>) into pairing mode for 120 s (or as given). Then <strong>Menu</strong> &gt; <strong>Pair to base</strong> on a pack: both print the code (<code>press menu</code>, <code>press left 11</code>, <code>press fn</code>, <code>press fn 2600</code> do the same from the console)</td></tr>
+<tr><td><code>radio talk 1</code></td><td>Hold talk key 1 open, so the mic goes out (<code>radio talk 0</code> closes it) until the keys are wired in</td></tr>
+<tr><td><code>set side 0</code> … <code>8</code></td><td>Sidetone off, or -15 to +6 dB</td></tr>
+<tr><td><code>set gain_xlr 40</code>, <code>set gain_jack 0</code>, <code>set boost_jack 8</code>, <code>set vol -6</code></td><td>Mic gain for each headset and earpiece volume, in dB</td></tr>
+<tr><td><code>set cx 0</code> … <code>10</code></td><td>Opus effort: lower is less CPU, higher is better sound (default 1; 2 and up do not fit)</td></tr>
+<tr><td><code>set band 6000</code> / <code>8000</code></td><td>Highest audio frequency sent; loss recovery only works at 6000 with complexity 1</td></tr>
+<tr><td><code>set vbr 1</code> / <code>0</code></td><td>Variable bit rate (default, cheaper) or constant</td></tr>
+<tr><td><code>bench</code></td><td>Time Opus on this chip at every complexity (<code>bench modes 1</code> compares settings); live audio pauses</td></tr>
+<tr><td><code>set loss 10</code></td><td>Throw away 10 % of frames on purpose, to hear what loss recovery does</td></tr>
+<tr><td><code>set fec 0</code> / <code>1</code>, <code>set depth 1</code> / <code>2</code></td><td>Loss recovery off or on; playout buffer one or two frames</td></tr>
+<tr><td><code>set headset auto</code> / <code>xlr</code> / <code>jack</code></td><td>Which headset: by jack sense, or forced</td></tr>
+<tr><td><code>set defaults</code></td><td>Every setting back to its default</td></tr>
+<tr><td><code>timing 60 all</code></td><td>Runs the radio's frame clock for 60 s against a simulated base while Opus and flash writes load the other core; reports how late each radio event was. No radio is used. Live audio may stutter meanwhile</td></tr>
+</tbody></table></div>
+<p>Settings are kept through power-off (in NVS) and come back at the next start; <code>set loss</code>, <code>set loop</code> and the <code>radio</code> commands are test aids and are not kept.</p>
+<p>What I need back (paste the output):</p>
+<ol><li><code>stats</code> after a minute of talking at the default settings, and at <code>set band 8000</code>: this is the CPU load the brief asks for. (<code>bench</code> already gave the figures for Opus alone on a bare ESP32-S3; this checks the whole loop.)</li><li>The "audio stack free" figure from those.</li><li>How <code>set loss 10</code> sounds with <code>set fec 1</code> against <code>set fec 0</code>, and with <code>set depth 1</code> against <code>2</code>; and whether <code>set band 8000</code> (no loss recovery at complexity 1) sounds noticeably better than the default 6000.</li><li>Whether sidetone is in both ears on the 3.5 mm headset, and loud enough on the XLR one.</li><li>Whether plugging and unplugging the 3.5 mm headset switches headsets by itself (the log says when it does).</li><li>The start-up line <code>flash chip id ……</code>, from each beltpack. It decides whether flash auto-suspend can be turned on (DECISIONS, "Flash writes and the radio").</li><li><code>radio sim</code>, <code>radio talk 1</code>, then after a minute <code>radio</code> and <code>stats</code>: whether you hear yourself through the link, and the counters.</li></ol>
+<h3 id="pairing-setup-at-switch-on-and-the-battery-cut">Pairing, setup at switch-on and the battery cut</h3>
+<ol><li><strong>Pairing:</strong> on one pack, <code>radio base</code>, then <code>radio pair</code>. On the other, Menu &gt; <strong>Pair to base</strong>, Function. Both show the same 4-digit code (the base pack prints it on the console); hold Function on the new pack. It says "Paired" and joins. <code>pair</code> on its console then shows the base pack's network.</li><li><strong>Setup at switch-on:</strong> hold Menu, press the side button, keep holding Menu until it buzzes: the setup screen with the QR code appears.</li><li><strong>Battery cut,</strong> with a bench supply on J11 instead of a cell (fit R5, no NTC) and USB unplugged: set 3.6 V, then lower it to 3.25 V. Within about 12 s the screen says "Battery empty", it buzzes and the pack switches off. The console shows <code>battery empty: cell … mV</code>. Back at 3.4 V it stays on. Send me the gauge's reading (<code>battery</code>) at 3.25 V against the supply's own meter, so the threshold can be checked.</li></ol>
+<h3 id="key-profiles">Key profiles</h3>
+<p>One pack is enough: <code>radio sim</code> gives it a virtual base. (With two packs, run the same on the test base pack, <code>radio base</code>; it sends to the first pack that joined.)</p>
+<ol><li><code>radio say keys 5 2l 3t -</code>. The tiles read CH 5, CH 2, CH 3 and blank, with level bars on the first two only. Keys 1 and 3 light dim white, keys 2 and 4 stay dark, and <code>radio</code> shows <code>keys 5, 2 listen, 3 talk, -</code>.</li><li>Tap key 2: no red light, and the bottom line says "Listen only"; then the left dial sets key 2's level. Tap key 3: it talks (red); tap again to stop. The right dial does nothing, since neither key 3 nor key 4 listens.</li><li>Switch off and on: the tiles read the same from the start-up screen on, before the pack has joined anything.</li><li><code>radio say keys 1 2 3 4</code> puts the default back. A factory reset does too.</li></ol>
+<h2 id="milestone-2-on-two-beltpacks-the-radio-link">Milestone 2 on two beltpacks: the radio link</h2>
+<p>Both beltpacks run the normal firmware. Until the base station firmware exists, one of them acts as the base:</p>
+<ol><li>On the first, type <code>radio base</code>.</li><li>On the second, nothing: within a second or two its log says <code>connected to cell 1 as pack 1</code>. Type <code>radio talk 1</code> and talk: the first beltpack is not listening (it has no mic path as a base), but the second hears itself through the base.</li><li>A third beltpack, if you have one, joins too. With <code>radio talk 1</code> on two packs, each hears the other.</li></ol>
+<p>What I need back:</p>
+<ol><li><code>radio</code> on the pack after a minute, a metre apart: beacons missed, uplinks skipped, downlinks lost, "latest wake", "unfinished packets" and radio errors should all be at or near 0. Send the whole output from both boards.</li><li>The same with the packs 10 m apart through a wall, and with one antenna unplugged on the pack.</li><li>Whether the audio through the link sounds the same as <code>set loop codec</code>.</li></ol>
+<p>The chip's timings in <code>radio.c</code> (start-up for sending and receiving, interrupt delay) are guesses until then. If uplinks are being missed at a metre, the next step is to measure them with a scope on DIO6 of both boards.</p>
+<h2 id="base-station">Base station</h2>
+<p>The NANO has two USB ports with different jobs:</p>
+<ul><li><strong>USB-C:</strong> flashing and the test console (it goes to a serial chip, not to the ESP32-P4's USB).</li><li><strong>USB-A:</strong> the host port, where the operator's beltpack plugs in.</li></ul>
+<h3 id="which-build-check-the-esp32-p4s-revision-first">Which build: check the ESP32-P4's revision first</h3>
+<p>ESP32-P4 chips before revision 3.0 and from 3.0 on need different builds, and one will not run on the other. Plug the NANO's USB-C into the Mac and run:</p>
+<pre><code>python -m esptool -p /dev/cu.usbmodemXXXX chip-id</code></pre>
+<p>It prints a line like <code>Chip type: ESP32-P4 (revision v1.3)</code>. (The port may be named <code>/dev/cu.wchusbserial…</code>.)</p>
+<h3 id="build-and-flash">Build and flash</h3>
+<pre><code>cd Firmware/bringup/base_test</code></pre>
+<p>Revision 3.0 or later:</p>
+<pre><code>idf.py -p /dev/cu.usbmodemXXXX build flash monitor</code></pre>
+<p>Revision 0.x or 1.x:</p>
+<pre><code>idf.py -B build_rev1 -D SDKCONFIG=sdkconfig.rev1 -D &quot;SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.rev1&quot; -p /dev/cu.usbmodemXXXX build flash monitor</code></pre>
+<p>No buttons are needed: the NANO's serial chip resets it into flashing mode by itself. The first build downloads Espressif's USB host library (a few hundred kilobytes).</p>
+<h3 id="tests">Tests</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Test</th><th>What it does</th><th>A pass looks like</th><th>If it fails</th></tr></thead>
+<tbody>
+<tr><td><code>chip</code></td><td>Prints the chip revision, checks flash and PSRAM sizes</td><td>16 MB flash, 32 MB PSRAM</td><td>PSRAM 0: tell me, the PSRAM settings need adjusting for this NANO</td></tr>
+<tr><td><code>i2c</code></td><td>Checks the bus idles high, then looks for every chip</td><td>0x18 (the NANO's codec), 0x21, 0x3C and nothing else</td><td>0x18 missing: the NANO is not seated. 0x21 missing: the TCA9555 or the carrier's 3.3 V regulator U3. 0x3C missing: OLED module pin order (must be GND, VCC, SCL, SDA)</td></tr>
+<tr><td><code>expander</code></td><td>Reads all 16 expander pins at rest</td><td>Keys read 1, unfitted radio pins read 1</td><td>A 0 on a key: stuck or bridged. A 0 on an unfitted pin: a solder bridge to ground</td></tr>
+<tr><td><code>radio</code></td><td>As on the beltpack</td><td>As on the beltpack</td><td>BUSY is GPIO5, NRESET GPIO3, DIO6 GPIO4, SPI GPIO20 to 23 with R4 to R7</td></tr>
+<tr><td><code>keys</code></td><td>Waits for the four talk keys, Menu, Back and the dial's push</td><td>All 7 seen, interrupt line low on a press</td><td>One never seen: that switch. Interrupt never low: GPIO26 or R11</td></tr>
+<tr><td><code>dial</code></td><td>Asks for 5 clicks each way</td><td>At least 4 steps each way, opposite signs</td><td>No steps: ENC1 joints, R12/R13. Tell me the steps for 5 clicks</td></tr>
+<tr><td><code>leds</code></td><td>Lights each of the 12 lights red, green, blue, then all white</td><td>Talk key lights 1 to 4, then pack lights 1 to 8, each showing the three colours in order</td><td>None: level shifter U7 or R14. Stops part-way: the first dark light or the one before it. Wrong colours: tell me</td></tr>
+<tr><td><code>oled</code></td><td>Lights every pixel, then shows a test picture</td><td>As on the beltpack</td><td>Blank with 0x3C answering: contrast or a faulty module. Shifted picture: tell me</td></tr>
+<tr><td><code>eth</code></td><td>Starts Ethernet, waits for a link, then for a DHCP address</td><td>Link up at 100 Mb/s full duplex, an address and gateway printed</td><td>Needs a cable to a network with a DHCP server. PHY not found: the NANO</td></tr>
+<tr><td><code>usb</code></td><td>Waits 30 s for a beltpack on the USB-A port</td><td>A device with ID 303A:1001 at full speed</td><td>Nothing: the pack must be switched on (side button), the cable must carry data, and it must be the USB-A port</td></tr>
+<tr><td><code>pong</code>, <code>ping</code>, <code>ant</code>, <code>carrier</code></td><td>As on the beltpack</td><td>As on the beltpack</td><td>The antenna switch here is expander pin P07 through R9</td></tr>
+</tbody></table></div>
+<p>Things to tell me from the base's first session:</p>
+<ol><li>The chip revision <code>chip</code> prints.</li><li>The fastest clean SPI speed from <code>radio</code>.</li><li>The dial's steps for 5 clicks.</li><li>Whether a beltpack on USB-A also charges (its charge light or the pack's <code>charger</code> test).</li></ol></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/BRINGUP.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="protocol.html"><small>← Previous</small>Protocol</a><a class="r" href="decisions.html"><small>Next →</small>Decisions</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

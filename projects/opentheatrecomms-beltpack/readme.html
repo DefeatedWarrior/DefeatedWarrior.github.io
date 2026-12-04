@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Repository README · OpenTheatreComms Beltpack</title>
-<meta name="description" content="Repository README: documentation for OpenTheatreComms Beltpack">
+<title>OpenTheatreComms beltpack · OpenTheatreComms Beltpack</title>
+<meta name="description" content="OpenTheatreComms beltpack: documentation for OpenTheatreComms Beltpack">
 <link rel="stylesheet" href="../../assets/style.css">
 
 </head>
@@ -20,110 +20,84 @@
 <div class="page">
   <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
 <a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a class="cur" href="readme.html">Hardware README</a>
+<div class="sub"><a href="#whats-here">What's here</a><a href="#the-pack">The pack</a><a href="#the-boards">The boards</a><a href="#firmware">Firmware</a><a href="#rebuilding">Rebuilding</a><a href="#status">Status</a></div>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
 <h4>Design</h4>
 <a href="parts-list.html">Parts list</a>
-<a href="printed-parts.html">Printed parts</a>
-<h4>Repository docs</h4>
-<a class="cur" href="readme.html">Repository README</a>
-<div class="sub"><a href="#whats-here">What's here</a><a href="#the-pack">The pack</a><a href="#rebuilding">Rebuilding</a><a href="#status">Status</a></div>
-<a href="kicad-starter-pack.html">OpenTheatreComms beltpack: KiCad starter pack</a>
-<a href="board-hand-off.html">Beltpack boards: KiCad hand-off</a></aside>
+<a href="printed-parts.html">Printed parts</a></aside>
   <article class="doc">
-    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Repository docs</div>
-    <h1>Repository README</h1>
-    
-    <div class="md"><p>An open, DIY full-duplex wireless theatre intercom beltpack in the spirit of the Hollyland Solidcom M1 and Clear-Com FreeSpeak II.
-It uses an ESP32-S3 with an LR2021 radio on 915–928 MHz (Australia), talks to PoE base stations over a 20 ms TDMA frame,
-and is 3D printed and hand-assembled.</p>
-<p><img alt="Render sheet" src="../../assets/docimg/opentheatrecomms-beltpack/renders/beltpack_final_sheet.png"  loading="lazy"></p>
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Hardware</div>
+    <h1>OpenTheatreComms beltpack</h1>
+
+    <div class="md"><p>An open, DIY full-duplex wireless theatre intercom beltpack in the spirit of the Hollyland Solidcom M1 and Clear-Com FreeSpeak II. It uses an ESP32-S3 with an LR2021 radio on 915–928 MHz (Australia), talks to PoE base stations over a 20 ms TDMA frame, and is 3D printed and hand-assembled.</p>
+<p>This repository is the hardware: the case and its CAD model, and the KiCad projects for the beltpack's boards and the base station carrier. <strong>The firmware is in its own repository, <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">OpenTheatreComms-Firmware</a></strong>: the beltpack and base station firmware and the mixer server. The <a href="https://defeatedwarrior.github.io/flasher.html#beltpack">flasher</a> installs it on a beltpack from the browser.</p>
+<p><img src="../../assets/docimg/opentheatrecomms-beltpack/renders/beltpack_final_sheet.png" alt="Render sheet" loading="lazy"></p>
 <h2 id="whats-here">What's here</h2>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Path</th>
-<th>Contents</th>
-</tr>
-</thead>
+<thead><tr><th>Path</th><th>Contents</th></tr></thead>
 <tbody>
-<tr>
-<td><code>cad/final_bp.py</code></td>
-<td>CadQuery model of the whole beltpack: shells, TPU caps, dials, keys, both PCBs and every bought part as a datasheet envelope</td>
-</tr>
-<tr>
-<td><code>cad/geom.py</code></td>
-<td>Shared shape helpers (the curved pill plan, edge fillets, the flat-top frame)</td>
-</tr>
-<tr>
-<td><code>cad/clash.py</code></td>
-<td>Pairwise interference check across all 71 parts</td>
-</tr>
-<tr>
-<td><code>cad/export_boards.py</code></td>
-<td>KiCad hand-off: DXF outlines with true arcs, placement layers and dimensioned drawings</td>
-</tr>
-<tr>
-<td><code>cad/make_kicad.py</code>, <code>cad/make_enclosure_ref.py</code></td>
-<td>Build the KiCad projects (needs KiCad's <code>pcbnew</code> Python module) and the enclosure STEP</td>
-</tr>
-<tr>
-<td><code>cad/section.py</code>, <code>cad/size_table.py</code></td>
-<td>Section drawings and the placement CSV</td>
-</tr>
-<tr>
-<td><code>cad/out/beltpack_final.step</code></td>
-<td>Full assembly (STEP)</td>
-</tr>
-<tr>
-<td><code>cad/out/stl/</code></td>
-<td>Every printed part as STL</td>
-</tr>
-<tr>
-<td><code>cad/out/kicad/</code></td>
-<td>Board outlines (DXF), drawings, placement CSV</td>
-</tr>
-<tr>
-<td><code>kicad/</code></td>
-<td>Ready-to-open KiCad projects for the three boards, the enclosure STEP for the 3D viewer, and a placement script</td>
-</tr>
-<tr>
-<td><code>renders/</code></td>
-<td>Render sheet and individual renders</td>
-</tr>
-<tr>
-<td><code>viewer/</code></td>
-<td>Interactive three.js viewer (open <code>viewer/index.html</code> from a local web server)</td>
-</tr>
-</tbody>
-</table></div>
-<p>The firmware and system architecture, the BOM and the open decisions live in the
-architecture doc. The 3D viewer
-is the same page as <code>viewer/</code>.</p>
+<tr><td><code>kicad/</code></td><td>The six v1 boards as finished KiCad projects: schematic, routed board, <code>fab/</code> outputs (Gerbers, drill, BOM, placement, assembly drawings) and a README each, plus the enclosure STEP for KiCad's 3D viewer. See <a href="kicad-boards.html">kicad/README.md</a></td></tr>
+<tr><td><code>cad/final_bp.py</code></td><td>CadQuery model of the whole beltpack: shells, TPU caps, dials, keys, both PCBs and every bought part as a datasheet envelope</td></tr>
+<tr><td><code>cad/geom.py</code></td><td>Shared shape helpers (the curved pill plan, edge fillets, the flat-top frame)</td></tr>
+<tr><td><code>cad/clash.py</code></td><td>Pairwise interference check across all 71 parts</td></tr>
+<tr><td><code>cad/export_boards.py</code></td><td>KiCad hand-off: DXF outlines with true arcs, placement layers and dimensioned drawings</td></tr>
+<tr><td><code>cad/make_kicad.py</code>, <code>cad/make_enclosure_ref.py</code></td><td>Build the original KiCad starter projects (outlines and placement guides only) into <code>cad/out/kicad_starter/</code> (needs KiCad's <code>pcbnew</code> Python module), and the enclosure STEP in <code>kicad/3d/</code></td></tr>
+<tr><td><code>cad/section.py</code>, <code>cad/size_table.py</code></td><td>Section drawings and the placement CSV</td></tr>
+<tr><td><code>cad/out/beltpack_final.step</code></td><td>Full assembly (STEP)</td></tr>
+<tr><td><code>cad/out/stl/</code></td><td>Every printed part as STL</td></tr>
+<tr><td><code>cad/out/kicad/</code></td><td>Board outlines (DXF), drawings, placement CSV</td></tr>
+<tr><td><code>renders/</code></td><td>Render sheet and individual renders</td></tr>
+<tr><td><code>viewer/</code></td><td>Interactive three.js viewer (open <code>viewer/index.html</code> from a local web server)</td></tr>
+</tbody></table></div>
+<p>How the whole system works is in the firmware's <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/ARCHITECTURE.md">ARCHITECTURE.md</a>; the BOM and the open decisions are in the <a href="https://claude.ai/artifact/WxYNr5Pqa9sfHdBBrxbrdB">architecture doc</a>. The <a href="https://claude.ai/artifact/3vzgMREVLjprdXMhVy1U9x">3D viewer</a> is the same page as <code>viewer/</code>.</p>
 <h2 id="the-pack">The pack</h2>
-<ul>
-<li><strong>Size:</strong> 105 × 77 × 30 mm shell (108 × 81 × 35 mm with the TPU caps, 39 mm deep with the belt plate). The back follows a 400 mm radius to sit on the hip.</li>
-<li><strong>Controls:</strong> four talk keys and a 1.3 in OLED on the flat top, a detented dial at each round end, Back / Function / Menu in a recessed panel on the front.</li>
-<li><strong>Bottom:</strong> XLR-4 male (D-type), power button, USB-C, 3.5 mm TRRS, flashlight.</li>
-<li><strong>Power:</strong> a 104050 Li-ion pack (2500 mAh) forms the back of the case; the belt plate slides up its rails and locks it in.</li>
-<li><strong>Boards:</strong> a curved top PCB (99.8 × 26.5 mm) under the keys carrying the OLED and both encoders, and a vertical main PCB (87.5 × 64.5 mm) carrying the MCU, radio, codec, power and connectors. A 10-way JST SH cable links them.</li>
-<li><strong>Radio:</strong> an Elecrow LR2021 module on 915–928 MHz with switched antenna diversity: a pSemi PE4259 picks between two flex antennas, one inside each round end, every frame.</li>
-</ul>
+<ul><li><strong>Size:</strong> 105 × 77 × 30 mm shell (108 × 81 × 35 mm with the TPU caps, 39 mm deep with the belt plate). The back follows a 400 mm radius to sit on the hip.</li><li><strong>Controls:</strong> four talk keys and a 1.3 in OLED on the flat top, a detented dial at each round end, Back / Function / Menu in a recessed panel on the front.</li><li><strong>Bottom:</strong> XLR-4 male (D-type), power button, USB-C, 3.5 mm TRRS, flashlight.</li><li><strong>Power:</strong> a 104050 Li-ion pack (2500 mAh) forms the back of the case; the belt plate slides up its rails and locks it in.</li><li><strong>Boards:</strong> a curved top PCB (99.8 × 26.5 mm) under the keys carrying the OLED and both encoders, and a vertical main PCB (87.5 × 64.5 mm) carrying the MCU, radio, codec, power and connectors. A 10-way JST SH cable links them.</li><li><strong>Radio:</strong> an Elecrow LR2021 module on 915–928 MHz with switched antenna diversity: a pSemi PE4259 picks between two flex antennas, one inside each round end, every frame.</li></ul>
+<h2 id="the-boards">The boards</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Folder</th><th>Board</th><th>Size</th><th>Build</th></tr></thead>
+<tbody>
+<tr><td><code>kicad/main_pcb/</code></td><td>Beltpack main board behind the front: ESP32-S3, LR2021 radio, codec, power, connectors</td><td>87.5 × 64.5 mm</td><td>4 layers, 1.6 mm</td></tr>
+<tr><td><code>kicad/top_pcb/</code></td><td>Beltpack top board under the keys: OLED, four keys, six RGB lights, both dials, IO expander</td><td>99.8 × 26.5 mm</td><td>2 layers, 1.6 mm</td></tr>
+<tr><td><code>kicad/pack_lid_pcb/</code></td><td>Battery pack pad board (spring-pin contacts)</td><td>24 × 8 mm</td><td>2 layers, 0.8 mm</td></tr>
+<tr><td><code>kicad/dock_contact_pcb/</code></td><td>Dock contact board in the case bottom</td><td>22 × 11 mm</td><td>2 layers, 0.8 mm</td></tr>
+<tr><td><code>kicad/xlr_carrier_pcb/</code></td><td>Carrier for the headset XLR (Neutrik NC4MAH), upright beside it</td><td>23.6 × 20.5 mm</td><td>2 layers, 1.6 mm</td></tr>
+<tr><td><code>kicad/base_pcb/</code></td><td>Base station carrier for the ESP32-P4-NANO</td><td>150 × 90 mm</td><td>2 layers, 1.6 mm</td></tr>
+</tbody></table></div>
+<p>Every board passes DRC with 0 errors and 0 unconnected pads. Each folder's README covers the board's files, its circuit and what to check before ordering; the firmware's pin maps follow these schematics.</p>
+<h2 id="firmware">Firmware</h2>
+<p><a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">OpenTheatreComms-Firmware</a> (MIT) has the beltpack firmware (ESP-IDF, ESP32-S3), the base station's cell logic, the Go mixer server and the board test apps, with <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/BRINGUP.md">bring-up steps</a> for each board. Install the beltpack firmware from the <a href="https://defeatedwarrior.github.io/flasher.html#beltpack">flasher</a> in Chrome or Edge, or build it with ESP-IDF v6.1.</p>
 <h2 id="rebuilding">Rebuilding</h2>
 <p>Needs Python 3 with <code>cadquery</code>, <code>ezdxf</code>, <code>matplotlib</code> and <code>Pillow</code>.</p>
-<pre><code class="language-sh">cd cad
+<pre><code>cd cad
 python3 final_bp.py       # model, STEP, GLB, STLs, parts_final.json (about a minute)
 python3 clash.py          # interference check: expect &quot;CLASHES: 0&quot;
 python3 export_boards.py  # DXFs and drawings into out/kicad
 python3 section.py        # section drawings
 python3 size_table.py     # placement.csv
 python3 build_viewer.py   # viewer/index.html + viewer/beltpack.json
-python3 make_enclosure_ref.py &amp;&amp; python3 make_kicad.py   # KiCad projects in ../kicad (needs KiCad 7+)
-</code></pre>
+python3 make_enclosure_ref.py                            # the enclosure STEP in ../kicad/3d
+python3 make_kicad.py      # the original starter projects in out/kicad_starter (needs KiCad 7+)</code></pre>
 <h2 id="status">Status</h2>
-<p>This is a reference model to start KiCad layout, not a released design. A few part envelopes are typical sizes still to check against
-the exact parts you buy: the PEC12R body height, the XLR D-flange and depth, USB4105, the PTS815 height variant, the side tact switch,
-the JST SH bodies and where the OLED panel's active area sits on its glass. See <code>cad/out/kicad/README.md</code>.</p></div>
+<p>All six boards are laid out and routed. The v1 order (two beltpacks and a base station: every board but the XLR carrier) went in with leaded HASL, and the first beltpack was assembled on 3 December 2026; it runs the firmware's audio, controls and setup mode, and its radio link is being brought up. Not a released design yet.</p>
+<p>The CAD model is the reference the boards were laid out against. A few part envelopes are typical sizes still to check against the exact parts you buy: the PEC12R body height, the XLR D-flange and depth, USB4105, the PTS815 height variant, the side tact switch, the JST SH bodies and where the OLED panel's active area sits on its glass. See <code>cad/out/kicad/README.md</code>.</p></div>
     <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/blob/main/README.md">View source on GitHub</a></div>
-    <nav class="pn"><a href="printed-parts.html"><small>← Previous</small>Printed parts</a><a class="r" href="kicad-starter-pack.html"><small>Next →</small>OpenTheatreComms beltpack: KiCad starter pack</a></nav>
+    <nav class="pn"><a href="decisions.html"><small>← Previous</small>Decisions</a><a class="r" href="kicad-boards.html"><small>Next →</small>KiCad boards</a></nav>
   </article>
 </div>
 

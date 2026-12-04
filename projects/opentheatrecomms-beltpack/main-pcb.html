@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beltpack main PCB, rev 0.1 · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Beltpack main PCB, rev 0.1: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a class="cur" href="main-pcb.html">Main board</a>
+<div class="sub"><a href="#files">Files</a><a href="#circuit">Circuit</a><a href="#check-before-ordering">Check before ordering</a><a href="#rebuilding">Rebuilding</a></div>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Hardware</div>
+    <h1>Beltpack main PCB, rev 0.1</h1>
+
+    <div class="md"><p>The board behind the front shell: USB-C charging with a power path, the soft power switch and 3.3 V LDO, a fuel gauge, the ESP32-S3 module, the LR2021 radio module with its antenna-diversity switch and two U.FL outputs, the NAU88C22 codec with the XLR-4 headset and 3.5 mm TRRS outputs, an accelerometer, an IO expander, the three front buttons, the flashlight LED, the vibration motor and the JST SH link to the top PCB.</p>
+<p><img src="../../assets/docimg/opentheatrecomms-beltpack/kicad/main_pcb/fab/main_pcb_preview.png" alt="Preview" loading="lazy"></p>
+<div class="tablewrap"><table>
+<tbody>
+<tr><td>Size</td><td>87.5 x 64.5 mm outline with the link tab, 1.6 mm FR4, 4 layers</td></tr>
+<tr><td>Stack</td><td>F signal + GND pour, In1 signal + +3V3 pour, In2 solid GND plane, B signal + GND pour</td></tr>
+<tr><td>Rules</td><td>0.2 mm track and space, power and +3V3 0.4 mm, RF 0.35 mm, vias 0.6 / 0.3 mm, 0.5 mm copper to edge</td></tr>
+<tr><td>Parts</td><td>138 parts (59 on the front, 79 on the back; 21 of them unfitted options) plus 5 M2 holes. 0603 passives on hand-solder pads</td></tr>
+<tr><td>DRC</td><td>0 errors, 0 unconnected. 10 warnings, all expected: footprints adjusted from their library copies (silk moved off the board edge), the enclosure reference footprint has no library, and one pin-1 marker clipped by the mask</td></tr>
+</tbody></table></div>
+<h2 id="files">Files</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Path</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td><code>main_pcb.kicad_sch</code></td><td>Schematic (one A1 sheet, a box per block)</td></tr>
+<tr><td><code>main_pcb.kicad_pcb</code></td><td>Routed board. <em>Update PCB from Schematic</em> matches every footprint to its symbol</td></tr>
+<tr><td><code>main_pcb.kicad_dru</code></td><td>Custom rules: single thermal spoke, the USB-C and power-switch pegs, the buttons by the tab edge</td></tr>
+<tr><td><code>lib/</code></td><td>Project symbols and footprints (codec, charger, gauge, RF switch, LR2021 module, spring pin, coin motor)</td></tr>
+<tr><td><code>fab/main_pcb_gerbers.zip</code></td><td>Gerbers (4 copper layers) + Excellon drill (PTH and NPTH), ready to upload</td></tr>
+<tr><td><code>fab/main_pcb_bom.csv</code></td><td>BOM grouped by value, with part numbers and side. Unfitted parts are listed with quantity 0</td></tr>
+<tr><td><code>fab/main_pcb_placement.csv</code></td><td>Pick-and-place, mm (unfitted parts left out)</td></tr>
+<tr><td><code>fab/assembly.pdf</code></td><td>Hand-assembly sheets, front and back (back drawn as seen from the back); unfitted parts in grey</td></tr>
+<tr><td><code>fab/main_pcb_schematic.pdf</code>, <code>fab/main_pcb_drc.rpt</code></td><td>Schematic print and the DRC report</td></tr>
+</tbody></table></div>
+<p>Order as: 4 layers, 1.6 mm, JLC-style 7628 stack (or any 4-layer stack with about 0.2 mm from B to In2: the RF lines were sized for that), HASL lead-free is fine for reflow (ENIG gives a flatter paste print on the QFN, TDFN and LGA, if you want the margin), any mask colour. The ESP32 and codec footprints have 0.2 mm thermal vias, so allow 0.2 mm drills.</p>
+<h2 id="circuit">Circuit</h2>
+<p><strong>Power.</strong> USB-C (5.1k CC pull-downs, so it asks for 5 V only) → USBLC6 ESD → TP4056 charger at about 800 mA (R3 = 1.5k; 2.4k gives 500 mA) with the pack NTC on CHG_TEMP (fit R5 instead if the pack has none). Power path: SS14 from VBUS to SYS, AO3401A from the cell to SYS when USB is absent. TLV75733 (1 A) makes +3V3 from SYS. Q1's drain is on the cell and its source on SYS. That's deliberate (the usual orientation for a charger with load sharing): its body diode can only conduct from the cell to SYS, so with USB in, SYS can never charge the cell around the charger. Don't swap it to source-on-battery: the body diode would then charge the cell straight from USB, with no current limit, temperature check or end of charge. Soft power: the side button pulls the LDO enable high through D2; the firmware then holds it with PWR_HOLD (IO17) through D3, reads the button through Q2 (expander P03), and lets go of PWR_HOLD to switch off. MAX17048 gauge on the cell (0x36). The pack connects through three spring pins: J8 battery +, J9 NTC, J10 battery −. J11, a JST XH 2-pin on the front above the spring pins (pin 1 +, marked), is a second battery input in parallel with J8/J10, for a wired cell or bench supply. A cell on J11 has no NTC: fit R5 to turn the charger's temperature check off. <strong>Dock:</strong> J12, a vertical JST SH 4-pin (BM04B) on the back face at the bottom edge (x 25.5, y −33.25), sits wholly below the battery pack (its body ends at y −31.3, the pack's underside is y −31), so its plug points backward into the 5 mm strip under the pack. A flat cable runs from it to the dock contact board in the case bottom: pin 1 dock VBUS, 2 D−, 3 D+, 4 GND. Dock VBUS feeds the pack's VBUS through D12 (B5819W), which also keeps the USB-C's 5 V off the exposed contacts; D+/D− join the USB-C's data lines (full speed; about 46 mm of extra track on D+, 20 mm on D−). TP3 (BAT) gave way to J12: probe BAT on J11.</p>
+<p><strong>ESP32-S3</strong> (WROOM-1-N8R8, antenna end over the no-copper strip on the left):</p>
+<div class="tablewrap"><table>
+<thead><tr><th>GPIO</th><th>Use</th><th>GPIO</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>IO0</td><td>Boot (test pad)</td><td>IO15</td><td>I2S MCLK</td></tr>
+<tr><td>IO1</td><td>Jack sense</td><td>IO16</td><td>Expander INT (shared with the top PCB)</td></tr>
+<tr><td>IO4 / IO5 / IO6 / IO7</td><td>I2S BCLK / FS / DOUT / DIN</td><td>IO17</td><td>PWR_HOLD</td></tr>
+<tr><td>IO8 / IO9</td><td>I2C SDA / SCL</td><td>IO18</td><td>Vibration motor</td></tr>
+<tr><td>IO10 / IO11 / IO12 / IO13</td><td>LR2021 NSS / MOSI / SCK / MISO</td><td>IO19 / IO20</td><td>USB D− / D+ (native USB: flashing and serial)</td></tr>
+<tr><td>IO14</td><td>LR2021 BUSY</td><td>IO21</td><td>LR2021 DIO6 (IRQ)</td></tr>
+<tr><td>IO38 / IO39</td><td>Left dial A / B</td><td>IO40 / IO41</td><td>Right dial A / B</td></tr>
+<tr><td>IO42</td><td>Flashlight</td><td>IO47</td><td>LR2021 NRESET</td></tr>
+<tr><td>IO48</td><td>Antenna switch</td><td>RXD0 / TXD0</td><td>UART test pads</td></tr>
+</tbody></table></div>
+<p><strong>IO expander</strong> (TCA9555 at 0x21; the top PCB's is at 0x20): P00 Back, P01 Function, P02 Menu, P03 power button, P04 charging, P05 charge done, P06 USB present, P07 accelerometer INT1, P10 gauge alert, P11 LR2021 DIO5, P12 LR2021 TX/RX enable, P13 accelerometer INT2.</p>
+<p><strong>I2C bus</strong>: codec 0x1A, accelerometer (LIS3DH) 0x18, gauge 0x36, main expander 0x21, top expander 0x20, OLED 0x3D, top LED driver (LP5024) 0x28 (it also answers 0x3C, its broadcast address). The pull-ups are on the top PCB; R39 to R41 here are unfitted (fit them only to run this board without the top PCB).</p>
+<p><strong>Radio.</strong> LR2021 module (915 to 928 MHz port) → pi match (C14, L1, C15: 0 ohm and two unfitted shunts until tuned) → 100 pF DC block → PE4259 switch (IO48 high = antenna A) → 100 pF DC blocks → U.FL J5 (antenna A) and J6 (antenna B). The 2.4 GHz port has a footprint-only match (L2, C20) and U.FL (J7), all unfitted in v1.</p>
+<p><strong>Audio.</strong> NAU88C22 in 2-wire mode. XLR-4 headset (Clear-Com wiring: 1 mic common, 2 mic +, 3 earpiece −, 4 earpiece +, 5 shell) on wire pads J3: dynamic mic into the left mic input, earpiece on the speaker (BTL) outputs. For headsets with pin 3 tied to pin 1, swap R27 for a 100 uF 1206, remove R28 and fit R29. The unfitted OPA365 preamp (gain 22, 27 dB) goes between the XLR mic and the codec: fit U9, C31 to C34 and R21 to R26, and remove R20. 3.5 mm TRRS (CTIA) on J2: stereo headphone out through 100 uF, electret mic into the right mic input with 2.2k bias, jack sense on IO1.</p>
+<p><strong>Other.</strong> LIS3DH accelerometer, three PTS815 front buttons, 3 mm white flashlight LED (about 20 mA from SYS), coin vibration motor, all ESD-protected where they leave the board. J4 (JST SH 10, mouth up on the tab) has the same pinout as the top PCB's J1, for a straight pin-1-to-pin-1 cable.</p>
+<h2 id="check-before-ordering">Check before ordering</h2>
+<ol><li><strong>LR2021 module footprint: checked.</strong> It now matches Elecrow's own design file for the module: pin 1 at the top of the left side seen from the top, numbered anticlockwise, 5 castellated pads per side at 1.27 mm, and four 1.2 mm ground pads underneath (each with a via). Every pin's function was checked against that file's nets.</li><li><strong>Radio supply link.</strong> The module already has its own ferrite on its supply pin, so FB2 is fitted as a 0 ohm link. Its 0603 pads take a 120 ohm bead (BLM18PG121SN1D) if the radio ever needs a quieter supply.</li><li><strong>Codec routing.</strong> The codec's support parts now sit beside the vias of the pins they serve: VREF is 5 mm of track, each mic pair 5 to 8 mm, the speaker pair 5 to 13 mm, the analog supply 21 mm. The lines to the 3.5 mm jack (headphones, mic, mic bias) are 20 to 65 mm because the jack is at the other end of the board.</li><li><strong>In1 carries signals too.</strong> About 0.6 m of signal tracks run on In1; the +3V3 pour fills round them, and +3V3 is also routed as a net, so it's connected even where the pour is cut. In2 is an unbroken ground plane under everything.</li><li><strong>Codec: checked against the NAU88C22 datasheet (Rev 2.2).</strong> MODE low with SPIEN at its default selects 2-wire control at 0x1A (0011010), and CSB/GPIO1 to ground follows the "unused digital inputs to ground" note. Following its application circuit, MICBIAS now has 4.7 uF (C28) and VDDC/VDDB a 4.7 uF bulk cap (C23) next to the 0.1 uF. Its example also puts 220 ohm series resistors on the I2S and I2C lines; this board has none, so add them in rev 0.2 if the digital lines ring.</li><li><strong>Spring pins.</strong> J8 to J10 have 1.0 mm holes for Xinyangze YZ08415060P-02 pins (LCSC C7471674): 0.8 mm tail, 4.5 mm free height, 4.0 mm working height, 3.7 mm fully in. The pack pads should sit 4.0 mm from the board's back face (the case was drawn for 3.7 mm with Mill-Max pins, so the pack seat moves 0.3 mm in the case redesign). A Mill-Max 0906 still fits the hole, loosely.</li><li><strong>Charge current.</strong> R3 = 1.5k gives about 800 mA. A USB-C port without Power Delivery only promises 500 mA (USB 2.0) or 900 mA (USB 3.x); 2.4k gives 500 mA if you ever need it.</li><li><strong>RF.</strong> The 915 MHz pi match ships as 0 ohm with both shunts unfitted: tune C14, L1, C15 with a VNA. The PE4259 runs at 3.3 V, its rated maximum supply.</li><li><strong>Fit check.</strong> Every part's box was checked against the case model: only the 3.5 mm jack and the flashlight LED reach into the front shell, through their openings as intended. The case's power button now has a 0.37 mm nub to reach the Alps switch's plunger (updated case files in <code>beltpack_case</code>).</li></ol>
+<h2 id="rebuilding">Rebuilding</h2>
+<p>Everything here is generated from <code>pcb_main/design.py</code>. See <code>pcb_main/README.md</code> for the build steps. After the scripted build, one connection needed help: R7 (the LDO enable pull-down) was moved with <code>movepart.py R7 --free</code> and its enable line routed by <code>maze.py</code>. Edit the board by hand in KiCad if you prefer; just don't rerun the scripts afterwards, or they'll overwrite your edits.</p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/blob/main/kicad/main_pcb/README.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="kicad-boards.html"><small>← Previous</small>KiCad boards</a><a class="r" href="top-pcb.html"><small>Next →</small>Top board</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

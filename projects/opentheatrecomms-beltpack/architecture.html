@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Architecture: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a class="cur" href="architecture.html">Architecture</a>
+<div class="sub"><a href="#the-three-parts">The three parts</a><a href="#radio-and-frame">Radio and frame</a><a href="#audio-path">Audio path</a><a href="#beltpack-firmware-beltpack">Beltpack firmware (<code>beltpack/</code>)</a><a href="#base-station-firmware-base">Base station firmware (<code>base/</code>)</a><a href="#mixer-server-server">Mixer server (<code>server/</code>)</a><a href="#where-the-code-is">Where the code is</a><a href="#building-and-testing">Building and testing</a></div>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Firmware</div>
+    <h1>Architecture</h1>
+
+    <div class="md"><p>The living description of how OpenTheatreComms works and where each part lives in the code. <code>DECISIONS.md</code> records why; <code>PROTOCOL.md</code> has the packet formats; <code>BRINGUP.md</code> is the hands-on guide.</p>
+<p><strong>Status key:</strong> <em>built</em> means written and compiling; <em>tested on the Mac</em> means it also has passing unit tests; <em>runs on the pack</em> means it has run on the first assembled beltpack (from 2026-12-03).</p>
+<h2 id="the-three-parts">The three parts</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Hardware</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td>Beltpack</td><td>ESP32-S3, LR2021 radio, NAU88C22 codec</td><td>A person's station: mic, earpiece, four talk keys, two dials, display</td></tr>
+<tr><td>Base station</td><td>ESP32-P4-NANO, LR2021 radio, Ethernet</td><td>Bridges radio to Ethernet and keeps the frame clock. Can also mix a small show alone. The operator's headset is a beltpack on its USB-A port</td></tr>
+<tr><td>Mixer server</td><td>Linux PC, Go</td><td>Decodes every pack, makes each listener's personal mix, owns the configuration and the web page</td></tr>
+</tbody></table></div>
+<h2 id="radio-and-frame">Radio and frame</h2>
+<ul><li>LR2021 in FLRC mode, 2.6 Mb/s on air with 3/4 coding (1.95 Mb/s of data), 2.67 MHz wide, in 917 to 928 MHz. 1.3 Mb/s reaches further, but at that rate only 11 packs fit a frame with full-size audio (DECISIONS.md).</li><li>Every cell runs a 20 ms frame and hops channel each frame: <code>beacon | join | uplink per pack | mix gap | downlink per pack</code>.</li><li>The beacon carries the slot plan, so slot times can change on the base without touching the packs.</li><li>Audio is never resent. Control messages ride in the same packets and are repeated until acknowledged.</li><li>Packets are capped at 72 bytes (342 µs on air), 4 of them the security tag. The default plan fits 12 packs in 14.5 ms of the 20 ms frame, with a 2 ms mix gap. Details: <code>PROTOCOL.md</code>.</li></ul>
+<h3 id="link-layer-common-both-ends">Link layer (<code>common/</code>, both ends)</h3>
+<p>The protocol logic for both ends lives in <code>common/</code>. It never touches a radio:</p>
+<ul><li><code>pack_link.c</code> is the pack's side: scan, join, connected, lost.</li><li><code>cell.c</code> is the base's side: beacons, joins, the slot table, dropping silent packs, and control messages per slot.</li></ul>
+<p>Each hands its radio task one step at a time (<code>radio_op.h</code>): "send these bytes at this moment on this channel" or "listen from here to here". The task does it and reports what happened. On the boards the task drives the LR2021 on the frame timer. On the Mac, <code>common/test/sim_air.h</code> stands in for the air. It gives every device its own drifting crystal and passes on a packet only if the receiver was listening on that channel when the sync word arrived. It also models collisions, loss on each antenna, and timestamp jitter. <code>test_link</code> runs a base and up to 13 packs through it:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Case</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Two packs, crystals +40 and −35 ppm, 10 s</td><td>Every uplink and downlink through, no beacon missed</td></tr>
+<tr><td>12 packs switched on together</td><td>All joined after 1.4 s, despite 31 colliding join requests; a 13th sees the cell full</td></tr>
+<tr><td>10 % and 25 % loss, 30 s</td><td>90 % and 75 % of audio through, the link never dropped</td></tr>
+<tr><td>20 control messages each way at 20 % loss</td><td>All arrived once, in order</td></tr>
+<tr><td>Base silent 2 s</td><td>Packs lose the lock, then go straight back to their slots</td></tr>
+<tr><td>Base silent 7 s, or one pack silent 6 s</td><td>Slots freed; the packs rejoin with their old pack IDs</td></tr>
+<tr><td>Antenna B dead</td><td>Every downlink still through, on antenna A</td></tr>
+<tr><td>A pack with the wrong network key</td><td>Never joins</td></tr>
+<tr><td>Base restart (empty slot table, new frame counter)</td><td>Packs see they have no slot and rejoin</td></tr>
+</tbody></table></div>
+<p>The application talks to the link through hooks, called on the radio task: it fills in an uplink and receives a downlink. On the beltpack those hooks copy to and from the audio task's queues (see "Radio task" below).</p>
+<h2 id="audio-path">Audio path</h2>
+<p>16 kHz mono, 20 ms frames, Opus at 24 kb/s, never more than 60 bytes a frame (the radio slot less its 4-byte tag), with a low-rate copy of the previous frame in each packet for loss recovery. Packs and server both carry audio up to 8 kHz; the packs encode at complexity 2, the least at which Opus sends the recovery copy in wideband. See "Codec settings" below.</p>
+<pre><code>Talker&#x27;s pack                     Base / server                     Listener&#x27;s pack
+mic -&gt; codec chip -&gt; I2S          radio -&gt; decode each talker       radio -&gt; playout buffer
+    -&gt; boost and limiter          -&gt; personal mix per listener          -&gt; decode / recover / conceal
+    -&gt; drift buffer
+    -&gt; Opus encode                   (own voice left out)               -&gt; drift buffer -&gt; I2S
+    -&gt; radio uplink slot          -&gt; Opus encode -&gt; downlink slot       -&gt; codec chip -&gt; earpiece
+sidetone: mic -&gt; earpiece inside the codec chip, no digital delay</code></pre>
+<ul><li><strong>Sidetone</strong> is the codec chip's analogue bypass, so it has no delay and does not depend on the processor.</li><li><strong>Mic level:</strong> the chip's gain stays low (3.5 mm: 0 dB) so a shout never clips its converter, which nothing later can repair. A digital boost after it (3.5 mm: 8 dB) sets the level, and a 2 ms look-ahead limiter (<code>limiter.h</code>) keeps every peak at -3 dBFS or under by easing the gain down, never by flattening the wave.</li><li><strong>Clocks:</strong> the codec chip is the I2S clock master. The ESP32 sends it 10 MHz (80 MHz divided by 8 exactly) and its PLL makes the 4.096 MHz converter clock. The ESP32-S3 has no audio PLL, so it could only make that clock by a fractional division, which jitters.</li><li><strong>Loss:</strong> a missing frame is rebuilt from the next packet if the playout buffer holds two frames, otherwise concealed. After 200 ms of nothing the stream is treated as stopped and goes silent.</li><li><strong>Drift:</strong> the pack's audio clock and the base's frame clock differ by tens of parts per million. A small buffer on each side of the codec absorbs it, stretching or squeezing one block by a single sample when needed.</li><li><strong>Mixing rule:</strong> a listener hears each talker once, at the level of the loudest channel they share; never themselves; and a private Reply comes through at full level whatever the channel levels.</li></ul>
+<h3 id="delay-from-mouth-to-ear-estimate-to-be-measured-in-milestone-3">Delay from mouth to ear (estimate, to be measured in milestone 3)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Stage</th><th>ms</th></tr></thead>
+<tbody>
+<tr><td>Collect a 20 ms frame, plus Opus's look-ahead (measured: 6.4 ms)</td><td>26</td></tr>
+<tr><td>Encode (up to 9 ms on the ESP32-S3), wait for the uplink slot, time on air</td><td>about 10</td></tr>
+<tr><td>Mix and send in the <strong>next</strong> frame's downlink</td><td>about 29</td></tr>
+<tr><td>Receive, decode</td><td>about 2</td></tr>
+<tr><td>Playout buffer: 1 frame deep / 2 frames deep</td><td>0 / 20</td></tr>
+<tr><td>Output buffer and codec chip</td><td>about 11</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>about 78 / 98</strong></td></tr>
+</tbody></table></div>
+<p>The brief's target is 50 to 60 ms. Getting there needs the mix for a frame to go out in the <em>same</em> frame (saves 20 ms), which means a mix gap long enough to decode, mix and encode every pack: feasible for the PC server with up to about 8 packs, probably not for the base station mixing alone. The alternatives are 10 ms Opus frames (which would roughly double the pack's encoding load per second, see below), or accepting about 80 ms. This is a decision for after milestone 2's timing measurements.</p>
+<h3 id="codec-settings-measured-on-an-esp32-s3-november-2026">Codec settings (measured on an ESP32-S3, November 2026)</h3>
+<p>Measured with the <code>bench</code> console command on a LOLIN S3 Pro (the same ESP32-S3 with 8 MB octal PSRAM as the beltpack's N8R8 module) at 240 MHz, beltpack build settings, Opus states in internal RAM. Times per 20 ms frame, synthetic speech and noise, 250 to 1000 frames each:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Setting</th><th>Encode avg / worst</th><th>Decode</th><th>Worst frame (encode + rebuild + decode)</th></tr></thead>
+<tbody>
+<tr><td>Complexity 3, constant 24 kb/s, FEC (the first plan)</td><td>18.1 / 29.7 ms</td><td>1.0 ms</td><td>152 % of the frame</td></tr>
+<tr><td>Complexity 2, variable 24 kb/s, 8 kHz audio, FEC</td><td>9.2 / 19.7 ms</td><td>1.0 ms</td><td>91 to 117 %</td></tr>
+<tr><td>Complexity 1, constant 24 kb/s</td><td>8.3 / 13.4 ms</td><td>1.0 ms</td><td>74 to 79 %</td></tr>
+<tr><td>Complexity 1, variable 24 kb/s, 8 kHz audio, no FEC</td><td>5.5 / 8.3 ms</td><td>1.0 ms</td><td>54 %</td></tr>
+<tr><td><strong>Complexity 1, variable 24 kb/s, 6 kHz audio, FEC (now the default)</strong></td><td><strong>5.4 / 8.7 ms</strong></td><td><strong>1.0 ms</strong></td><td><strong>60 %</strong></td></tr>
+</tbody></table></div>
+<p>What this showed:</p>
+<ul><li><strong>Opus is about four times slower on this chip than first assumed.</strong> It is plain C here; the ESP32-S3's DSP instructions are not used. Bigger caches (32 kB instruction, 64 kB data) and quad-speed flash, now in <code>beltpack/sdkconfig.defaults</code>, gained about 15 %. Complexity 2 and up does not fit.</li><li><strong>Constant bit rate is expensive</strong>: SILK re-encodes a frame until it hits the exact size. Variable rate (each frame any size up to the 60-byte cap) saves about a third. The slot is sized for 60 bytes of audio anyway, so nothing is lost.</li><li><strong>Opus 1.6 leaves the loss-recovery copy out at complexity 0</strong>, and in wideband (audio to 8 kHz) below complexity 2. At complexity 1 it is only sent if the band is 6 kHz (Opus narrows it by itself otherwise). Without the copy a lost frame can only be guessed: 63 to 77 % error on the lost frame, against 6 % with it (<code>test_codec</code>).</li><li><strong>Below 24 kb/s</strong> Opus narrows the band further to make room for the copy, so 24 kb/s is the floor.</li><li><strong>Stack:</strong> Opus went 24.3 to 25.2 kB deep. The audio task's 48 kB can come down to about 36 kB once the full loop is measured on a real beltpack.</li></ul>
+<p><strong>Measured again on the first beltpack (December 2026), with real speech:</strong> complexity 2, 8 kHz audio, loss recovery took 10 ms to encode on average, 19.5 ms at worst: 56 % of the frame on average, and the worst frame just over 100 %. The synthetic benchmark (above) overstated it. The I2S buffers hold 40 ms each way, so an odd long frame only uses up slack: frame spacing stayed at 20.0 ms with no I2S errors. <code>stats</code> counts frames over 20 ms. Will heard 8 kHz as clearly better, so it is now the default (<code>cx</code> 2, <code>band</code> 8000). Building Opus at -O3 instead of -O2 gained nothing.</p>
+<p>Before that, the pack sent audio up to 6 kHz with loss recovery (<code>set band 8000</code> and <code>set fec 0</code> give 8 kHz without it; both are adjustable). The downlink is encoded by the server on a PC, which can afford complexity 5 or more with 8 kHz audio and loss recovery. <strong>Base station mixing alone</strong> encodes one stream per listener: at roughly the per-stream cost above, the ESP32-P4 may manage only a few packs; it needs measuring on a NANO.</p>
+<h2 id="beltpack-firmware-beltpack">Beltpack firmware (<code>beltpack/</code>)</h2>
+<ul><li><strong>Core 0:</strong> the radio task only (priority 23, static stack), driven by the frame clock below (<code>beltpack/main/radio.c</code>, see "Radio task").</li><li><strong>Core 1:</strong> the audio task (priority 20, static 48 kB stack; Opus needs about 25 kB), the UI task (priority 5, every 20 ms: keys, buttons, dials, screen, lights, motor, fuel gauge; <code>beltpack/main/ui_task.c</code>) and the control loop (<code>app_main</code>: side button, jack sense).</li><li><strong>UI:</strong> the logic and screens are <code>components/otc_ui</code>, portable C tested on the Mac; the UI task only reads the chips, feeds it, and carries out its answer. Talk and call go to the radio task through its queue (never waiting), levels go to the base as a LEVELS control message, and settings changed from the pack are in force at once and written to NVS 2 s after the last change, so turning a dial does not write flash on every click. A key profile from the base (KEY_PROFILE) goes from the radio task's status onto the tiles and into NVS, written only when it differs from the one kept, so the tiles are right from switch-on. The dials use the pulse counters (full quadrature, 2 counts a click). The screen is redrawn only when the picture changes, at most 10 times a second. Controls and lights: <code>docs/OPERATING.md</code>.</li><li><strong>Memory:</strong> nothing is allocated once running. Opus states are static (15.3 kB encoder, 18.4 kB decoder), tasks and queues are static, and tasks talk through fixed-size queues. Development tools are the exception: <code>bench</code> takes its stack and codec states (83 kB) from the heap for the run.</li><li><strong>Identity:</strong> <code>beltpack/main/device.c</code> keeps the network pairing (ID and key), the pack's own name, and the setup-mode restart flag (RTC memory, so asking for setup mode writes no flash). Unpaired packs use the development network. Factory reset erases the whole NVS partition.</li><li><strong>Pairing</strong> (<code>common/src/pair.c</code>, <code>docs/PROTOCOL.md</code> "Pairing"): the link and cell carry the pairing packets and hand the X25519 work out through hooks (<code>on_pair_answer</code>, <code>on_pair_request</code>), so the radio task never waits on it. On the pack, "Pair to base" runs the pairing screens in the UI task (<code>ui_pair.c</code>), which makes the key pair, checks the answer and shows the code (each X25519 about 110 to 160 ms); on Fn it stores the network and <code>radio_pair_stop</code> restarts the link on it. The virtual and test bases answer from a worker task on core 0 at priority 1, made with its stack from the heap the first time <code>radio pair</code> is used.</li><li><strong>Setup mode</strong> (<code>beltpack/main/setup_mode.c</code>, <code>setup_page.html</code>): a restart into a mode with no audio or radio. A WPA2 hotspot (OTC- and the last three bytes of the MAC, a random 8-character password), DHCP announcing the portal (RFC 8910), a DNS server answering every name with 10.0.0.1, and a web server: the page, a small JSON API (<code>/api/status</code>, <code>/api/settings</code>, <code>/api/name</code>, <code>/api/pair</code>, <code>/api/update</code>, <code>/api/done</code>, <code>/api/factory_reset</code>), and a redirect for everything else so phones show the portal. The UI task shows the QR code and password (<code>components/otc_ui</code>, <code>ui_setup.c</code>). This mode uses the heap freely; Wi-Fi and lwIP buffers are in PSRAM.</li><li><strong>Flash:</strong> <code>beltpack/partitions.csv</code>: NVS at 0x9000 (where the single-app table had it), two 3 MB app slots with rollback. A new firmware is on trial until it has run 10 s in the show (<code>main.c</code>).</li><li><strong>Power:</strong> the bootloader raises PWR_HOLD (<code>boot/pwr_hold</code>), the app latches it (<code>device_power_hold</code>). Side button: tap = flashlight, hold = off. The UI task feeds each gauge reading (every 2 s) to the battery guard (<code>common/src/battery.c</code>): below the <code>off_mv</code> setting for 10 s, off USB, it shows "Battery empty", saves what the dials changed and calls <code>device_power_off</code>. Menu held for a second at switch-on starts setup mode (<code>main.c</code>).</li><li><strong>Settings:</strong> a table in <code>beltpack/main/pack_settings.c</code> (name, allowed values, default), kept in NVS by <code>components/otc_settings</code> and loaded before audio starts. A stored value the firmware no longer allows falls back to its default; a broken store means defaults, not a pack that will not start. Written only when someone changes a setting, from the console task, never from audio or radio.</li><li><strong>Faults:</strong> a chip that does not answer is logged and worked around; it never stops audio or the console.</li><li><strong>Now:</strong> mic to Opus to the uplink, and the downlink to the playout buffer, Opus and the earpiece, with a console (<code>stats</code>, <code>watch</code>, <code>show</code>, <code>set</code>, <code>radio</code>) to change settings and read CPU time per frame, stack use, levels and the link's counters, and <code>bench</code> to time Opus on the chip itself. <code>set loop codec</code> joins the two halves back to back instead, as in milestone 1.</li></ul>
+<h3 id="frame-clock-measured-on-an-esp32-s3-november-2026">Frame clock (measured on an ESP32-S3, November 2026)</h3>
+<p><code>common/src/sync.c</code> locks the pack to the base's beacons. Each beacon's sync-word interrupt is stamped on the pack's own microsecond clock. From those stamps a second-order loop keeps two values: where a frame started, and how long the base's frame is in local microseconds. The start is kept to 1/65536 µs, because rounding it to whole microseconds put a 19 ppm bias on the rate. Every event in later frames follows from those two values. When beacons are missing the pack coasts and widens its windows by the remaining drift allowance. After 25 missed beacons (half a second) it drops the lock. A beacon more than 300 µs from where it was predicted retakes the lock. The host tests run it against simulated crystals, jitter and loss.</p>
+<p>On the ESP32-S3, <code>components/otc_esp</code> provides a 1 MHz hardware timer whose interrupt is in internal RAM. The radio task sleeps until 30 µs before each event, then spins on the timer for the rest. The <code>timing</code> console command runs this against a simulated base: a crystal offset in ppm and beacon loss are given, and a load can run on core 1. A beacon counts as heard only if the receiver opened in time, and the radio task skips any transmission it reaches later than its guard, so a stall shows up as lost frames, never as a packet in another pack's slot. LOLIN S3 Pro, 60 s runs, base +25 ppm, 5 % of beacons lost:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Load on core 1</th><th>Worst wake-up</th><th>Events past the guard</th><th>Skipped or missed</th><th>Uplink against the base</th></tr></thead>
+<tbody>
+<tr><td>None</td><td>1 µs</td><td>0</td><td>0</td><td>within 3 µs</td></tr>
+<tr><td>Opus encode and decode, continuously</td><td>7 to 15 µs</td><td>0</td><td>0</td><td>within 3 µs</td></tr>
+<tr><td>NVS write every 100 ms (600 writes)</td><td>33 ms</td><td>47</td><td>18 uplinks, 8 beacons, 10 downlinks</td><td>within 3 µs</td></tr>
+<tr><td>Same, with flash auto-suspend</td><td>37 µs (6 µs for uplinks)</td><td>1</td><td>0</td><td>within 3 µs</td></tr>
+<tr><td>Opus and NVS writes, with auto-suspend</td><td>358 µs</td><td>10</td><td>2 uplinks, 2 beacons, 4 downlinks</td><td>within 3 µs</td></tr>
+</tbody></table></div>
+<p>The lock was never lost. <strong>Flash writes are the one thing that can hold up the radio.</strong> Without auto-suspend, ESP-IDF turns the flash cache off while it erases or writes, and no task can run for up to 35 ms. Interrupt handlers in internal RAM keep running. With auto-suspend the chip pauses the erase whenever code needs the flash. ESP-IDF only allows that on flash chips it knows: on any other chip, start-up fails. So it stays off until the beltpack module's flash chip is checked (DECISIONS, "Flash writes and the radio"). Settings and a changed key profile are the only writes, and only when one changes, so without auto-suspend such a change can cost one or two frames.</p>
+<h3 id="radio-task">Radio task</h3>
+<p><code>beltpack/main/radio.c</code> carries out the link's operations (<code>radio_op.h</code>) on the LR2021, one at a time:</p>
+<ol><li><strong>Ahead of time</strong> (400 µs before the moment, or at once if that has passed): antenna switch, channel frequency, packet format, and for a transmission the packet into the chip's FIFO. This is the slow part over SPI.</li><li><strong>At the moment:</strong> one short command, SetTx or SetRx, timed by the frame timer to allow for the chip's start-up (60 µs for a transmission, including the 48 µs power ramp; 30 µs for the receiver).</li><li><strong>Too late:</strong> a transmission reached more than 30 µs late is skipped (the base listens from 40 µs early), and a window reached after it closes is skipped too. Both count as lost frames, never as a packet in another slot.</li><li><strong>Waiting:</strong> the task sleeps until the chip's interrupt line (DIO6) rises or the deadline passes. The line's first rising edge is stamped in an interrupt handler in internal RAM; that stamp, less the chip's delay, is the sync word's time that the frame clock locks to. Then the task reads the flags, and for a packet waits for its end and reads it out with its signal strength.</li></ol>
+<p>The chip timings above are placeholders until two boards measure them (BRINGUP, milestone 2). A radio that does not answer is retried every 2 s, and after 20 failed commands in a row it is started again from reset. Neither stops audio, which runs on the other core.</p>
+<p><strong>To and from audio:</strong> each 20 ms the audio task encodes the mic and puts the frame in a two-deep queue, dropping the oldest if the radio has not taken it. The radio's uplink hook takes the newest. Audio goes out only while a talk key is open; until the keys are wired in, <code>radio talk 1</code> holds key 1 open. The downlink hook puts each frame and its sequence number in a four-deep queue, and the audio task feeds them to the playout buffer, which recovers or conceals what is missing. The audio task is still paced by the codec chip's clock, not the base's. The two differ by tens of ppm, so about once every ten minutes a frame is dropped or concealed. Pacing audio from the frame clock through the drift buffers (<code>resync.h</code>) is the next step.</p>
+<p><strong>Testing without a second radio:</strong> <code>radio sim [ppm] [loss]</code> swaps the LR2021 for a virtual base station (<code>common/vbase.c</code>): the real cell logic on its own drifting clock, with the air in between computed from when the task really sends and listens. The pack's side is the real task with its real timing. The virtual base echoes the pack's own audio, so with a headset the whole path through the link can be heard. On the Mac, <code>test_vbase</code> runs the same virtual base against the pack link: every downlink echoed at ±100 ppm with both clocks wrapping, 80 % at 10 % loss each way, and late transmissions skipped without losing the link.</p>
+<p><strong>Two beltpacks before the base exists:</strong> <code>radio base</code> makes a beltpack run the cell logic on its own LR2021. Each pack then hears the first other pack talking (a pack alone hears itself). This is a test mix, not the mixer.</p>
+<h2 id="base-station-firmware-base">Base station firmware (<code>base/</code>)</h2>
+<p>The cell logic (<code>common/src/cell.c</code>) is written and tested on the Mac; the ESP32-P4 project is not started. Planned: radio bridge with the frame clock locked to the network by PTP, standalone mixing on the ESP32-P4 when no server is present, the operator's beltpack as a local station over USB, and the web setup page.</p>
+<h2 id="mixer-server-server">Mixer server (<code>server/</code>)</h2>
+<p>Started. <code>server/protocol</code> is the Go copy of <code>common/</code> (packets, beacon layout, hopping, join tags), and <code>server/mix</code> of the C mixer (same rules, same limiter, sample for sample: 3 µs per 12-source mix on a Mac). They are tested against <code>common/testdata/vectors.txt</code> and <code>components/otc_audio/testdata/mix_vectors.txt</code>, which the C code writes, so the two cannot drift apart unnoticed; the packet decoders are also fuzzed. <code>server/opus</code> binds the system libopus with the firmware wrapper's settings; at complexity 5 with 8 kHz audio and loss recovery an encode takes 0.14 ms on an Apple-silicon Mac, so encoding twelve listeners' mixes takes under 2 ms of each frame.</p>
+<p>The server runs (<code>server/cmd/otc-server</code>): <code>server/serve</code> takes one Up datagram per base per frame (<code>server/wire</code>, PROTOCOL.md "Base and server"), waits until every live base has reported or 6 ms have passed, and hands the frame to <code>server/engine</code>, which decodes each uplink, mixes each pack's mix-minus from its key profile (default: key n on channel n-1, talk and listen) and the listen levels the pack's dials set (carried up in every datagram), carries calls (shown 0.5 s), activity, who is talking on each key (carried down) and Reply, conceals a lost talker for up to 3 frames, forgets a pack silent for 5 s, and encodes each mix. The Down datagram goes back at once, for the next frame's downlink. 12 packs with 4 talking take 1.2 ms a frame on a Mac. Each pack's loss, battery and signal are logged every 10 s for walk tests. <code>server/sim</code> (<code>cmd/otc-sim</code>) is a base with simulated packs; <code>serve_test</code> runs it against the real server on the loopback at 0 and 10 % loss. <code>server/web</code> is the web page: the network loop publishes a snapshot five times a second (<code>Server.Status</code>), so the page never touches the engine; the page polls <code>/api/status</code> and shows each pack's permanent ID (from its base's Roster datagram), keys, levels, voice meter, battery, signal and loss, and the mix time (last and longest in the last second). The page also sets each pack's name and key profile (<code>POST /api/pack</code>), keyed by permanent ID because pack IDs change at each join: <code>Server.Configure</code> hands the change to the network goroutine, which applies it between frames, writes the whole set to the <code>-config</code> JSON file (a temporary file, then a rename, so a crash never leaves half a file), and applies it again to whichever pack ID each Roster maps that permanent ID to. Names and key profiles go to the bases in a Config datagram once a second (a pack not set up gets the default it is mixed by), for the bases to pass on as NAME and KEY_PROFILE messages; <code>engine.KeyProfile</code> is <code>protocol.KeyProfile</code>, so what is mixed and what is sent cannot differ. No base firmware speaks this protocol yet (see Base station firmware); <code>otc-sim</code> stands in for one. Planned: main and standby instances, programme feed.</p>
+<h2 id="where-the-code-is">Where the code is</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Folder</th><th>What</th><th>State</th></tr></thead>
+<tbody>
+<tr><td><code>common/</code></td><td>Packet formats, frame timing, hopping, control retries, talk-key logic, join authentication, the pack's frame clock, the link logic for both ends (pack and cell) with a simulated air, and a virtual base for testing a pack's radio task</td><td>Tested on the Mac</td></tr>
+<tr><td><code>components/otc_drivers/</code></td><td>Chip drivers: expander, LED driver, gauge, accelerometer, OLED, codec chip</td><td>Tested on the Mac</td></tr>
+<tr><td><code>components/otc_audio/</code></td><td>Opus wrapper, playout buffer, drift buffer, mixer</td><td>Tested on the Mac; Opus timed on an ESP32-S3</td></tr>
+<tr><td><code>components/otc_ui/</code></td><td>Beltpack UI: keys, dials, menu, lights, motor, screens</td><td>Tested on the Mac</td></tr>
+<tr><td><code>components/otc_settings/</code></td><td>Stored settings: table, checks, load and save through a store</td><td>Tested on the Mac and on an ESP32-S3</td></tr>
+<tr><td><code>components/opus/</code></td><td>libopus 1.6.1, unmodified, fixed point</td><td>Tested on the Mac through <code>otc_audio</code></td></tr>
+<tr><td><code>components/lr20xx_driver/</code></td><td>Semtech's radio driver, unmodified</td><td>Built</td></tr>
+<tr><td><code>components/otc_radio/</code></td><td>Our radio layer: start-up, FLRC, send, receive</td><td>Built</td></tr>
+<tr><td><code>components/otc_esp/</code></td><td>ESP-IDF glue: pin maps, I2C bus, radio SPI layer, NVS settings store</td><td>Built; I2C and NVS run on an ESP32-S3</td></tr>
+<tr><td><code>components/otc_bringup/</code></td><td>Test runner and shared radio tests</td><td>Runs on a bare ESP32-S3</td></tr>
+<tr><td><code>boot/pwr_hold/</code></td><td>Bootloader hook that raises PWR_HOLD</td><td>Built</td></tr>
+<tr><td><code>bringup/beltpack_test/</code>, <code>bringup/base_test/</code></td><td>Board test apps</td><td>Built; <code>beltpack_test</code> runs on a bare ESP32-S3</td></tr>
+<tr><td><code>server/</code></td><td>Go mixer server: protocol, mixer, Opus, base datagrams, the frame engine, the network loop, a simulated base, the web page with pack set-up</td><td>Tested against the C vectors, fuzzed, end to end on the loopback; the page tried in a browser against the simulated base</td></tr>
+<tr><td><code>beltpack/</code></td><td>Beltpack firmware: audio, radio task, UI, settings, setup mode, pairing, power, console</td><td>Runs on the pack: audio, UI, setup mode, and the radio task against the virtual base (pairing included). The radio task on the LR2021 against another board is still to be measured (milestone 2)</td></tr>
+<tr><td><code>tools/host_test.sh</code></td><td>Builds and runs every Mac test</td><td></td></tr>
+</tbody></table></div>
+<h2 id="building-and-testing">Building and testing</h2>
+<pre><code>Firmware/tools/host_test.sh</code></pre>
+<p>runs all the Mac tests (no boards, no ESP-IDF). For the ESP32 projects, in each new terminal:</p>
+<pre><code>. ~/esp/esp-idf-v6.1/export.sh</code></pre>
+<p>then <code>idf.py build</code> in the project's folder. <code>BRINGUP.md</code> covers flashing.</p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/blob/main/docs/ARCHITECTURE.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="operating.html"><small>← Previous</small>Operating guide</a><a class="r" href="protocol.html"><small>Next →</small>Protocol</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenTheatreComms: KiCad projects · OpenTheatreComms Beltpack</title>
+<meta name="description" content="OpenTheatreComms: KiCad projects: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a class="cur" href="kicad-boards.html">KiCad boards</a>
+<div class="sub"><a href="#frames">Frames</a><a href="#height-limits">Height limits</a><a href="#things-the-case-expects">Things the case expects</a><a href="#check-against-the-parts-you-buy">Check against the parts you buy</a><a href="#also-in-this-repository">Also in this repository</a></div>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a href="base-pcb.html">Base station carrier</a>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Hardware</div>
+    <h1>OpenTheatreComms: KiCad projects</h1>
+
+    <div class="md"><p>The six v1 boards, each a finished KiCad project (schematic, routed board, <code>fab/</code> outputs and a README). They were written with KiCad 7 and open in KiCad 7, 8 and 9 (newer versions offer to upgrade the files on first save). Every board passes DRC with 0 errors and 0 unconnected pads. Each board's README says how it was generated; the Python that did it is not in this repository. The firmware that runs on them is in <a href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware">OpenTheatreComms-Firmware</a>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Folder</th><th>Board</th><th>Size</th><th>Build</th></tr></thead>
+<tbody>
+<tr><td><code>main_pcb/</code></td><td>Beltpack main board behind the front: ESP32-S3, LR2021 radio, codec, power, connectors</td><td>87.5 × 64.5 mm stepped</td><td>1.6 mm, 4 layers</td></tr>
+<tr><td><code>top_pcb/</code></td><td>Beltpack top board under the keys: OLED, four keys, six RGB lights (LP5024), both dials, IO expander</td><td>99.8 × 26.5 mm curved pill</td><td>1.6 mm, 2 layers</td></tr>
+<tr><td><code>pack_lid_pcb/</code></td><td>Battery pack pad board (spring-pin contacts)</td><td>24 × 8 mm</td><td>0.8 mm, 2 layers</td></tr>
+<tr><td><code>dock_contact_pcb/</code></td><td>Dock contact board in the case bottom</td><td>22 × 11 mm</td><td>0.8 mm, 2 layers</td></tr>
+<tr><td><code>xlr_carrier_pcb/</code></td><td>Carrier for the headset XLR (Neutrik NC4MAH), upright beside it in the case's lower-left corner (case rev C)</td><td>23.6 × 20.5 mm</td><td>1.6 mm, 2 layers</td></tr>
+<tr><td><code>base_pcb/</code></td><td>Base station carrier for the ESP32-P4-NANO</td><td>150 × 90 mm</td><td>1.6 mm, 2 layers</td></tr>
+</tbody></table></div>
+<p>Five of them, all but the XLR carrier, make up the v1 order (two beltpacks and a base station), with leaded HASL.</p>
+<p>Each project keeps the CadQuery reference layers it started from: <code>Place.F</code> (User.1), <code>Place.B</code> (User.2) and <code>Case.Ref</code> (User.3) show where the case expects parts, and a locked board-only footprint <code>REF**</code> carries <code>3d/enclosure_ref.step</code>, so <em>View → 3D Viewer</em> shows the case around the beltpack boards. Keep the <code>3d/</code> folder next to the project folders. <code>place_parts.py</code> is the original placement helper (from <code>placement_map.csv</code>); the finished boards no longer need it.</p>
+<h2 id="frames">Frames</h2>
+<ul><li><strong>Top PCB</strong>: viewed from above, F.Cu = top side. Origin at the board centre (15 mm behind the case front); +X right, +Y toward the hip edge. Encoders at (±37.5, +1.7) on B.Cu, shafts pointing down into the dial hubs.</li><li><strong>Main PCB</strong>: viewed from the front, F.Cu = front face. Origin at the case centre; +Y up. The bottom edge is at Y = −36.0.</li><li><strong>Pack pad board</strong>: viewed from the front, same frame as the main PCB.</li><li><strong>Dock contact, XLR carrier and base boards</strong>: see their own READMEs.</li></ul>
+<h2 id="height-limits">Height limits</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Board</th><th>Side</th><th>Limit</th></tr></thead>
+<tbody>
+<tr><td>Top</td><td>F (top)</td><td>3.0 mm; 2.5 under keycap flanges (the PTS815 itself); 1.4 under the OLED glass (it sits on 1.5 mm foam)</td></tr>
+<tr><td>Top</td><td>B (bottom)</td><td>Encoders 6.5 mm; nothing else inside R17.4 of each dial axis; about 4 mm elsewhere</td></tr>
+<tr><td>Main</td><td>F (front)</td><td>5.0 mm; 4.0 mm behind the button recess (\</td><td>x\</td><td>&lt; 29, 7.7 &lt; y &lt; 27.1)</td></tr>
+<tr><td>Main</td><td>B (back)</td><td>3.7 mm over the battery pack (x −13.8…39.8, y −31.3…15.3); about 15 mm elsewhere</td></tr>
+</tbody></table></div>
+<h2 id="things-the-case-expects">Things the case expects</h2>
+<ul><li>Bottom edge, main PCB F side: USB4105 centred x 9.0 with the mouth 0.8 past the edge; PJ-320D at x 22.0 with the nose 2.1 past; side tact switch at x −3.0 with the actuator 0.4 past; 3 mm LED at x 32.0, axis 2.0 off the board, bent 90°.</li><li>Front buttons: PTS815 at (−18, 17.4), (0, 17.4), (18, 17.4) on the main PCB F side.</li><li>Board link: 10-way JST SH. BM10B (top entry) on the top board B side at (−10, −1.35); SM10B (side entry) on the main board B side at the tab top, x 8, mouth pointing up. Use a 50 mm cable; it folds behind the tab.</li><li>Radio, with switched antenna diversity: LR2021 ANT_LF → unpopulated pi match → PE4259-type SPDT (HX4259-63 fitted) at (25.8, 4.0) → U.FL A at (31, 10.5) and U.FL B at (24.5, 10.5), all on the main board B side. Put 100 pF DC-block footprints on the switch ports (fit or bridge per the datasheet) and drive CTRL from an ESP32 GPIO. Antenna A sits inside the right end, about 8 mm past the board edge; antenna B sits inside the left end, 3 mm past the edge, which is why that strip has no copper.</li><li>Pogo pins: three Xinyangze YZ08415060P-02 at (6/12/18, −15), B side, through-hole (1.0 mm holes); the pack pads sit 4.0 mm from the back face (the pins' working height). J11, a JST XH 2-pin battery input, sits on the front at (18.5, −11).</li></ul>
+<h2 id="check-against-the-parts-you-buy">Check against the parts you buy</h2>
+<p>Typical sizes not yet confirmed against a drawing: PEC12R body height (6.5), the XLR D-flange (31 × 26 × 2) and depth (21), the USB4105 body, the PTS815 height variant, the side tact switch, the JST SH bodies, and where your OLED panel's active area sits on its glass.</p>
+<h2 id="also-in-this-repository">Also in this repository</h2>
+<p><code>../cad/out/kicad/</code> has the board outlines as DXF (<code>*_edge_cuts.dxf</code>) with the full guide drawings, dimensioned drawings of each board, two sections through the case, and <code>placement.csv</code> (every part centre, envelope and height, plus the holes).</p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/blob/main/kicad/README.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="readme.html"><small>← Previous</small>Hardware README</a><a class="r" href="main-pcb.html"><small>Next →</small>Main board</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>

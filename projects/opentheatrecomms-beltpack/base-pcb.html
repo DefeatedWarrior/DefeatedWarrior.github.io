@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base station carrier PCB, rev 0.1 · OpenTheatreComms Beltpack</title>
+<meta name="description" content="Base station carrier PCB, rev 0.1: documentation for OpenTheatreComms Beltpack">
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<header class="site-header"><div class="in">
+  <a class="brand" href="../../index.html"><span class="bulb"></span>DefeatedWarrior</a>
+  <nav>
+    <a href="../../index.html#projects">Projects</a><a href="../../docs.html">Docs</a><a href="../../flasher.html">Flasher</a><a href="https://github.com/DefeatedWarrior">GitHub</a>
+    <form class="search" action="../../search.html" method="get" role="search"><input type="search" name="q" placeholder="Search docs…" aria-label="Search docs"></form>
+  </nav>
+</div></header>
+
+<div class="page">
+  <aside class="toc docs-nav"><a class="back" href="../../index.html#projects">← All projects</a>
+<a class="proj" href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a>
+<h4>Using it</h4>
+<a href="operating.html">Operating guide</a>
+<h4>Firmware</h4>
+<a href="architecture.html">Architecture</a>
+<a href="protocol.html">Protocol</a>
+<a href="bringup.html">Bring-up guide</a>
+<a href="decisions.html">Decisions</a>
+<h4>Hardware</h4>
+<a href="readme.html">Hardware README</a>
+<a href="kicad-boards.html">KiCad boards</a>
+<a href="main-pcb.html">Main board</a>
+<a href="top-pcb.html">Top board</a>
+<a href="pack-lid-pcb.html">Pack lid board</a>
+<a href="dock-contact-pcb.html">Dock contact board</a>
+<a href="xlr-carrier-pcb.html">XLR carrier board</a>
+<a class="cur" href="base-pcb.html">Base station carrier</a>
+<div class="sub"><a href="#what-plugs-in-where">What plugs in where</a><a href="#power">Power</a><a href="#nano-pin-map">NANO pin map</a><a href="#radio">Radio</a><a href="#check-before-ordering">Check before ordering</a><a href="#rebuilding">Rebuilding</a></div>
+<a href="board-hand-off.html">Board outlines (DXF)</a>
+<h4>Design</h4>
+<a href="parts-list.html">Parts list</a>
+<a href="printed-parts.html">Printed parts</a></aside>
+  <article class="doc">
+    <div class="crumbs"><a href="../../index.html">Home</a> / <a href="../opentheatrecomms-beltpack.html">OpenTheatreComms Beltpack</a> / Hardware</div>
+    <h1>Base station carrier PCB, rev 0.1</h1>
+
+    <div class="md"><p>The OpenTheatreComms base station: a carrier for the Waveshare ESP32-P4-NANO with the beltpack's LR2021 radio, a DC input, and the front-panel controls. It has no audio of its own: the operator's headset is a beltpack plugged into the NANO's USB-C (or USB-A) port, which the base runs as its local station. The NANO brings Ethernet (for AES67), USB and an optional PoE module; the carrier brings everything else.</p>
+<p><img src="../../assets/docimg/opentheatrecomms-beltpack/kicad/base_pcb/fab/base_pcb_preview.png" alt="Preview" loading="lazy"></p>
+<div class="tablewrap"><table>
+<tbody>
+<tr><td>Size</td><td>150 x 90 mm, 1.6 mm FR4, <strong>2 layers</strong> (JLC's standard 2-layer board: a 4-layer board this size costs an extra ~A$50 setup fee), four M3 corner holes</td></tr>
+<tr><td>Stack</td><td>F parts + signals + GND pour, B signals + GND pour, stitched with GND vias</td></tr>
+<tr><td>Parts</td><td>All on the top side, hand-fitted (one top stencil). Radios 2 and 3 and their parts are unfitted footprints in v1</td></tr>
+<tr><td>DRC</td><td>0 errors, 0 unconnected. 34 warnings, all cosmetic: silkscreen clipped by pad openings, a few overlapping labels, and library-mismatch notes for the edited footprints</td></tr>
+</tbody></table></div>
+<h2 id="what-plugs-in-where">What plugs in where</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Rear edge (left to right)</th><th>Front area (left to right)</th></tr></thead>
+<tbody>
+<tr><td>NANO: RJ45 (PoE with Waveshare's module) and USB-A</td><td>OLED module (1.3 in, 128x64, I2C SH1106) on a 4-pin socket</td></tr>
+<tr><td>DC jack, 7-24 V, 5.5 x 2.1 mm, centre +</td><td>Menu and Back keys, menu dial (EC11 with push)</td></tr>
+<tr><td></td><td>Four talk keys (12 mm), each with an RGB channel light</td></tr>
+<tr><td>SMA radio 2, SMA radio 3 (unfitted), SMA antenna B, SMA antenna A (915 MHz), edge jacks</td><td>Row of eight RGB beltpack lights</td></tr>
+</tbody></table></div>
+<p>The NANO's USB-C points toward the front, under the case lid. It's both the flashing port and where the operator's beltpack plugs in, so the case needs an opening there (or a short USB-C extension to the front panel).</p>
+<p>Lights: twelve WS2812B-Mini-V3J (3.5 x 3.5 mm, JLC-assembled) on one 5 V data chain from GPIO32 through the 74AHCT1G125 shifter: channel lights 1-4 first, then pack lights 1-8.</p>
+<h2 id="power">Power</h2>
+<p>Any of three sources powers the station, and they can be connected together:</p>
+<ol><li><strong>NANO USB-C</strong> (5 V): through the NANO's own reverse-blocking switch.</li><li><strong>PoE</strong> (802.3af): Waveshare's PoE module plugs onto the NANO's PoE header and feeds its 5 V rail.</li><li><strong>DC jack</strong> (7-24 V): SS34 reverse protection, SMAJ26A clamp, AP63205 5 V 2 A buck, then SS34 D2 onto the NANO's 5 V rail.</li></ol>
+<p>The carrier takes its 5 V from that rail (header pins L2, L4, R1) and makes its own 3.3 V with a TLV75733 (radio, expander, OLED). The NANO's own 3.3 V is left to the NANO.</p>
+<h2 id="nano-pin-map">NANO pin map</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>GPIO</th><th>Header pin</th><th>Use</th><th>GPIO</th><th>Header pin</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>7 / 8</td><td>L3 / L5</td><td>I2C SDA / SCL (shared with the NANO's ES8311 at 0x18)</td><td>20 / 21 / 22 / 23</td><td>L13 / L15 / L16 / L7</td><td>LR2021 NSS / SCK / MOSI / MISO</td></tr>
+<tr><td>5</td><td>L11</td><td>LR2021 BUSY</td><td>4</td><td>L12</td><td>LR2021 DIO6 (IRQ)</td></tr>
+<tr><td>3</td><td>R9</td><td>LR2021 NRESET</td><td>24 / 25</td><td>L18 / L19</td><td>Dial A / B</td></tr>
+<tr><td>46 / 47 / 48</td><td>R17 / R15 / R16</td><td>Radio 2 NSS / BUSY / DIO6 (IRQ)</td><td>33 / 27 / 2</td><td>L24 / L22 / R11</td><td>Radio 3 NSS / BUSY / DIO6 (IRQ)</td></tr>
+<tr><td>26</td><td>L21</td><td>Expander interrupt</td><td>32</td><td>L23</td><td>RGB light data (via a 5 V level shifter)</td></tr>
+</tbody></table></div>
+<p>Radios 2 and 3 share SCK, MOSI and MISO with radio 1. The antenna switch control moved from GPIO2 to the expander (P07) to free a pin for radio 3; it only changes between packets, so the I2C delay doesn't matter.</p>
+<p>Left unconnected because the NANO uses them: GPIO 0/1 (32 kHz crystal option), 37/38 (UART0, the USB-C serial port), 36 (strapping), 45 (SD power), 53 (its speaker amplifier), 6, 54 and the C6 lines (its Wi-Fi chip).</p>
+<p>I2C addresses: NANO's ES8311 0x18, TCA9555 expander 0x21, OLED 0x3C. Expander: P00-P03 talk keys 1-4, P04 Menu, P05 Back, P06 dial push, P07 antenna switch (high = A), P10 / P11 radio 1 DIO5 / TX/RX enable, P12 / P13 / P14 radio 2 NRESET / DIO5 / TX/RX enable, P15 / P16 / P17 radio 3 NRESET / DIO5 / TX/RX enable.</p>
+<h2 id="radio">Radio</h2>
+<p>Same circuit as the beltpack: LR2021 module, pi match (C12, L2, C13: 0 ohm and two unfitted shunts until tuned), DC block, PE4259 switch (expander P07 high = antenna A), DC blocks, two edge SMA jacks. The RF lines are grounded coplanar waveguide on the top layer: 1.3 mm wide, 0.25 mm gap to the top pour, the bottom pour underneath and GND via fences either side, about 50 ohm on a 1.6 mm 2-layer board. At the switch's 0.65 mm pins they neck down to 0.3 mm for the last millimetre. The 2.4 GHz port has a footprint-only match and U.FL (J4).</p>
+<p><strong>Radios 2 and 3 (U10, U11), footprints only.</strong> The same module and supply parts, then a pi match (shunt, 0 ohm series, shunt), a 100 pF DC block and their own rear SMA (J6, J7). No diversity switch. To fit one: the module, its 470 ohm SPI resistors, 100k reset pull-up, 0 ohm supply link, 47u + 10u + 100n, the 0 ohm series link and the 100 pF DC block (the two shunts stay empty until tuned), and the SMA.</p>
+<p>Radio capacity, for the firmware: eight beltpack uplinks plus four channel mixes downlink at Opus 24 kbps is about 300 kbps of audio, well inside the LR2021's 915 MHz FLRC rates, so one radio covers 8 packs on 4 channels with TDMA. Radios 2 and 3 add more channels or packs on other frequencies; keep their antennas apart from radio 1's.</p>
+<h2 id="check-before-ordering">Check before ordering</h2>
+<ol><li><strong>NANO sockets.</strong> Positions are from Waveshare's own drawing (DXF, 2026-03-31). Plug a NANO into two loose sockets on a printout of <code>fab/base_pcb_print_1to1.pdf</code> at 100 % on A4, or check a header against the drawing, before ordering.</li><li><strong>OLED pin order.</strong> The socket is GND, VCC, SCL, SDA, the most common order for 1.3 in I2C modules, but some modules swap GND and VCC. Check yours.</li><li><strong>PoE module height.</strong> It sits on top of the NANO, whose board is about 12.6 mm above the carrier (8.5 mm socket, 2.5 mm header, 1.6 mm board). Measure the module on your NANO before designing the case lid.</li><li><strong>Wi-Fi.</strong> The NANO's Wi-Fi antenna (on its C6 module) sits 11 mm above the carrier's ground pour, which detunes it a little. The station uses Ethernet, so this only matters if you use Wi-Fi for setup.</li><li><strong>RF.</strong> Tune C12, L2, C13 with a VNA, as on the beltpack.</li></ol>
+<h2 id="rebuilding">Rebuilding</h2>
+<p>Generated from <code>pcb_base/design.py</code>: <code>python3 customlib.py</code>, <code>python3 make_sch.py</code>, <code>kicad-cli sch export netlist -o out/base_pcb.net out/base_pcb.kicad_sch</code>, <code>python3 chknet.py out/base_pcb.net</code>, <code>python3 make_pcb.py</code>, <code>python3 finish_pcb.py</code>, <code>python3 dangle.py</code> (removes the few track stubs the tidy pass leaves), <code>python3 make_fab.py</code>.</p></div>
+    <div class="links"><a class="btn small" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Beltpack/blob/main/kicad/base_pcb/README.md">View source on GitHub</a></div>
+    <nav class="pn"><a href="xlr-carrier-pcb.html"><small>← Previous</small>XLR carrier board</a><a class="r" href="board-hand-off.html"><small>Next →</small>Board outlines (DXF)</a></nav>
+  </article>
+</div>
+
+<footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Documentation pages are rendered from each project's repository.</footer>
+</body>
+</html>
