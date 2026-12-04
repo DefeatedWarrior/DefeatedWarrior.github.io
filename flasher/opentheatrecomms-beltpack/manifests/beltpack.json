@@ -1,0 +1,17 @@
+{
+  "name": "OpenTheatreComms beltpack firmware (beltpack)",
+  "version": "0.1.0",
+  "new_install_prompt_erase": false,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "../firmware/opentheatrecomms-beltpack-0.1.0-full.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

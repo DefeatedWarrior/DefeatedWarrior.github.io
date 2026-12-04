@@ -1,6 +1,14 @@
 {
-  "tag": "",
-  "version": "",
-  "release_url": "https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/releases",
-  "boards": []
+  "tag": "v0.1.0",
+  "version": "0.1.0",
+  "release_url": "https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/releases/tag/v0.1.0",
+  "boards": [
+    {
+      "board": "beltpack",
+      "chip_family": "ESP32-S3",
+      "description": "OpenTheatreComms beltpack, main board v1: ESP32-S3 with 8 MB flash and 8 MB PSRAM",
+      "manifest": "manifests/beltpack.json",
+      "ota": "opentheatrecomms-beltpack-0.1.0-ota.bin"
+    }
+  ]
 }
