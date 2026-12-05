@@ -1,0 +1,17 @@
+{
+  "name": "OpenTheatreComms base station hardware test (ESP32-P4 revision 0.x or 1.x)",
+  "version": "0.1.1",
+  "new_install_prompt_erase": false,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-P4",
+      "parts": [
+        {
+          "path": "../firmware/opentheatrecomms-base-test-rev1-0.1.1-full.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
