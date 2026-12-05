@@ -26,7 +26,7 @@
 <a href="architecture.html">Architecture</a>
 <a href="protocol.html">Protocol</a>
 <a class="cur" href="bringup.html">Bring-up guide</a>
-<div class="sub"><a href="#one-time-setup-on-the-mac">One-time setup on the Mac</a><a href="#beltpack">Beltpack</a><a href="#milestone-1-on-a-beltpack-the-audio-loop">Milestone 1 on a beltpack: the audio loop</a><a href="#milestone-2-on-two-beltpacks-the-radio-link">Milestone 2 on two beltpacks: the radio link</a><a href="#base-station">Base station</a></div>
+<div class="sub"><a href="#from-the-browser-with-no-esp-idf">From the browser, with no ESP-IDF</a><a href="#one-time-setup-on-the-mac">One-time setup on the Mac</a><a href="#beltpack">Beltpack</a><a href="#milestone-1-on-a-beltpack-the-audio-loop">Milestone 1 on a beltpack: the audio loop</a><a href="#milestone-2-on-two-beltpacks-the-radio-link">Milestone 2 on two beltpacks: the radio link</a><a href="#base-station">Base station</a></div>
 <a href="decisions.html">Decisions</a>
 <h4>Hardware</h4>
 <a href="readme.html">Hardware README</a>
@@ -46,7 +46,11 @@
     <h1>Board bring-up</h1>
 
     <div class="md"><p>How to flash the test apps, what each test should show, and what a failure usually means.</p>
-<p><strong>Status:</strong> both test apps build and cover every test in the brief. Nothing here has run on real boards yet: treat the first session as a test of the test apps too, and send the log whatever happens.</p>
+<p><strong>Status:</strong> both test apps build and cover every test in the brief. The beltpack app has run on real packs since 2026-12-03, and some of its limits come from those runs; the base station app has not run on a NANO yet. Treat a first session as a test of the test apps too, and send the log whatever happens.</p>
+<h2 id="from-the-browser-with-no-esp-idf">From the browser, with no ESP-IDF</h2>
+<p>Every release carries the test apps, and the <a href="https://defeatedwarrior.github.io/flasher.html#beltpack-test">flasher</a> installs one and runs it in a console on the page, from Chrome or Edge on a computer:</p>
+<ol><li>In the flasher's <strong>Hardware tests</strong> section, pick the board: the beltpack, or the base station build that suits its ESP32-P4 (<a href="#which-build-check-the-esp32-p4s-revision-first">which build</a>).</li><li>Plug the board in. A beltpack that has never had firmware only stays on while its side button is held, so hold it from plugging in until the install has finished; its port may appear and vanish until then, and installing still works. A base station needs the NANO's USB-C port and no buttons.</li><li>Click <strong>Install</strong> and choose the port. Like any install from the browser, it erases the board's settings and pairing.</li><li>Close the install window, click <strong>Connect</strong> and choose the same port. Opening the port doesn't restart the board, and the console reconnects by itself when the board restarts.</li><li>Click <strong>Automatic tests</strong> and fix what they find, then <strong>All tests</strong> for the hands-on ones. Or type a test's name or number, with any settings after it (<code>ping 10 500</code>). The tests, and what their results mean, are the same as from a terminal: see the tables below.</li><li><strong>Save the log</strong> to keep the results or send them.</li></ol>
+<p>For the radio tests with two boards, open the page in a second window and connect it to the other board. When a beltpack passes, install the beltpack firmware from the top of the same page.</p>
 <h2 id="one-time-setup-on-the-mac">One-time setup on the Mac</h2>
 <p>ESP-IDF v6.1 is installed in <code>~/esp/esp-idf-v6.1</code>. In each new terminal, before building or flashing:</p>
 <pre><code>. ~/esp/esp-idf-v6.1/export.sh</code></pre>
@@ -60,7 +64,7 @@
 <ol><li>Power the board: a cell on J11 (pin 1 is +), or just the USB cable.</li><li><strong>Hold the side button down and keep it down.</strong></li><li>Plug in USB. A serial port named <code>/dev/cu.usbmodem…</code> should appear (<code>ls /dev/cu.usbmodem*</code>).</li><li>Flash, still holding the button:</li></ol>
 <pre><code>idf.py -p /dev/cu.usbmodemXXXX flash monitor</code></pre>
 <ol start="5"><li>When the test menu appears, let go. The app has latched the power on.</li></ol>
-<p>If no port appears, or it keeps appearing and vanishing (a blank module restarts in a loop): unplug, short test pad <strong>TP7 (IO0) to ground</strong>, hold the side button, plug in, and flash. Remove the short afterwards.</p>
+<p>A blank module restarts over and over, so its port can appear and vanish every second or two. Flashing usually works anyway: on a new pack on 2026-12-05 it did at the first attempt. If it doesn't, or no port appears at all: unplug, short test pad <strong>TP7 (IO0) to ground</strong>, hold the side button, plug in, and flash. Remove the short afterwards.</p>
 <p>Later flashes should need no button: the app latches the power pin so it survives the restart into the flashing mode. That is not proven on hardware yet. If the port vanishes part-way through a flash, hold the button and try again, and tell me.</p>
 <p><strong>Since 2026-12-03 the beltpack app uses its own partition table</strong> (two app slots, <code>beltpack/partitions.csv</code>). The first flash after that change must be a full <code>idf.py flash</code> (bootloader, table and app), not <code>app-flash</code>. Settings survive it: NVS did not move. After that, firmware can also go in from setup mode's page (<code>docs/OPERATING.md</code>).</p>
 <p>To leave the monitor: <code>Ctrl-]</code>. To save a log to send:</p>
@@ -161,9 +165,11 @@
 <p>ESP32-P4 chips before revision 3.0 and from 3.0 on need different builds, and one will not run on the other. Plug the NANO's USB-C into the Mac and run:</p>
 <pre><code>python -m esptool -p /dev/cu.usbmodemXXXX chip-id</code></pre>
 <p>It prints a line like <code>Chip type: ESP32-P4 (revision v1.3)</code>. (The port may be named <code>/dev/cu.wchusbserial…</code>.)</p>
+<p>The standard build needs revision 3.1 or later, ESP-IDF 6.1's default. A revision 3.0 chip runs neither build: build the standard one with <strong>Minimum Supported ESP32-P4 Revision</strong> set to v3.0 (<code>idf.py menuconfig</code>).</p>
+<p>The browser flasher can't show the revision. Install the revision 3.1 build first; if the console then shows <code>chip revision check failed</code>, or the board never reaches the test menu, install the 0.x and 1.x build instead.</p>
 <h3 id="build-and-flash">Build and flash</h3>
 <pre><code>cd Firmware/bringup/base_test</code></pre>
-<p>Revision 3.0 or later:</p>
+<p>Revision 3.1 or later:</p>
 <pre><code>idf.py -p /dev/cu.usbmodemXXXX build flash monitor</code></pre>
 <p>Revision 0.x or 1.x:</p>
 <pre><code>idf.py -B build_rev1 -D SDKCONFIG=sdkconfig.rev1 -D &quot;SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.rev1&quot; -p /dev/cu.usbmodemXXXX build flash monitor</code></pre>
