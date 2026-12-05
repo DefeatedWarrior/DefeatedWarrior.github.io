@@ -120,6 +120,10 @@
     else if (h === 'update' || h === 'install') currentStep = 'install';
     showProject(projectOf(h) || 'ghostlight-node');
     showTab(currentStep);
+    // A section of another project (#beltpack-test): its panel was hidden when the browser
+    // looked for the anchor, so scroll to it now.
+    var section = projectOf(h) && h !== projectOf(h) ? document.getElementById(h) : null;
+    if (section) setTimeout(function () { section.scrollIntoView(); }, 0);
   }
   window.addEventListener('hashchange', route);
   route();
@@ -140,6 +144,8 @@
     var release = null;
     var known = o.boards || {};
     var order = Object.keys(known);
+    // Several install blocks can share one boards.json: each shows the boards its filter keeps.
+    var keep = o.filter || function () { return true; };
     var helpHtml = el.desc.innerHTML;
 
     function label(b) {
@@ -178,15 +184,16 @@
       })
       .then(function (data) {
         release = data;
-        if (!data.boards || !data.boards.length) {
-          el.version.innerHTML = 'No release yet · <a href="' + o.repo + '">build it from source</a>';
+        var mine = (data.boards || []).filter(keep);
+        if (!mine.length) {
+          el.version.innerHTML = o.emptyVersionHtml || 'No release yet · <a href="' + o.repo + '">build it from source</a>';
           el.select.innerHTML = '<option value="">No firmware published yet</option>';
           el.desc.innerHTML = o.noReleaseHtml;
           return;
         }
-        el.version.innerHTML = 'Firmware ' + esc(data.version) + ' · <a href="' + esc(data.release_url) + '">release notes</a>';
+        el.version.innerHTML = esc(o.versionLabel || 'Firmware') + ' ' + esc(data.version) + ' · <a href="' + esc(data.release_url) + '">release notes</a>';
         var rank = function (b) { var i = order.indexOf(b.board); return i < 0 ? order.length : i; };
-        var boards = data.boards.slice().sort(function (a, b) { return rank(a) - rank(b); });
+        var boards = mine.slice().sort(function (a, b) { return rank(a) - rank(b); });
         el.select.innerHTML = '<option value="">Choose a board…</option>' + boards.map(function (b) {
           return '<option value="' + esc(b.board) + '">' + esc(label(b)) + '</option>';
         }).join('');
@@ -1093,19 +1100,6 @@
     sw.fail('Still not on the network after 45 seconds. The node keeps trying; the summary above updates when you reconnect.');
     return false;
   }
-  // OpenTheatreComms Beltpack: install only (it is set up on the pack and
-  // from a phone in its setup mode).
-  var OTC_REPO = 'https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware';
-  initInstall({
-    fw: 'flasher/opentheatrecomms-beltpack/',
-    repo: OTC_REPO,
-    boards: {
-      'beltpack': ['OpenTheatreComms beltpack (main board v1)', '']
-    },
-    noReleaseHtml: 'The first release isn\'t out yet. Until then, build the firmware with ESP-IDF: see the <a href="' + OTC_REPO + '#-build-from-source">README</a>.',
-    ids: { version: 'bp-fw-version', select: 'bp-board', desc: 'bp-board-desc', install: 'bp-install', button: 'bp-install-btn', ota: 'bp-ota-link' }
-  });
-
-  // For the other projects' scripts (flasher/ghost-relay.js)
+  // For the other projects' scripts (flasher/ghost-relay.js, flasher/opentheatrecomms.js)
   window.Flasher = { initInstall: initInstall, Link: Link, esc: esc, sleep: sleep, store: store, utf8len: utf8len };
 })();

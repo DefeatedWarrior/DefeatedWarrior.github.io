@@ -20,6 +20,8 @@
   .fl-project { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
     padding: 14px 20px; margin: 0 0 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   .fl-project strong { font: 700 1.15rem var(--serif); margin-right: 8px; }
+  /* A link to a section (#beltpack-test) stops below the sticky header, not under it. */
+  .fl-project[id], .fl-box[id] { scroll-margin-top: 80px; }
 
   .fl-projects { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
   .fl-projects button { appearance: none; cursor: pointer; text-align: left; font: inherit; color: var(--muted);
@@ -112,6 +114,14 @@
 
   .fl-log summary { cursor: pointer; font-weight: 600; }
   .fl-log pre { max-height: 300px; overflow: auto; font-size: 0.74rem; line-height: 1.45; white-space: pre-wrap; word-break: break-all; margin: 12px 0 10px; }
+  .fl-step > .wide { flex: 1; min-width: 0; }
+  .fl-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
+  .fl-term { height: 380px; overflow: auto; margin: 0; padding: 12px 14px; font-size: 0.76rem; line-height: 1.45;
+    white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  .fl-term-input { display: flex; gap: 8px; margin-top: 8px; }
+  .fl-term-input input { flex: 1; min-width: 0; font: 0.88rem var(--mono); padding: 9px 12px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  .fl-term-input input:focus { outline: none; border-color: var(--amber); }
 </style>
 </head>
 <body>
@@ -534,11 +544,83 @@
       <h3>Updating a pack and keeping its settings</h3>
       <p>Download <a id="bp-ota-link" href="https://github.com/DefeatedWarrior/OpenTheatreComms-Firmware/releases">the update file for your board</a>. On the pack, choose <strong>Menu → Setup mode</strong>, join the Wi-Fi network it shows from a phone or laptop, open <strong>Firmware update</strong> on the set-up page and install the file. The pack keeps its name, settings and pairing, and goes back to its old firmware by itself if the new one can't start.</p>
     </div>
+
+    <!-- Hardware tests: the bring-up test apps from the same release (flasher/opentheatrecomms.js) -->
+    <div class="fl-project" id="beltpack-test" style="margin-top:38px">
+      <div><strong>Hardware tests</strong><span class="muted small">Check a newly built or repaired beltpack or base station, part by part</span></div>
+      <div class="muted small"><span id="bt-fw-version">Loading the test list…</span> · <a href="projects/opentheatrecomms-beltpack/bringup.html">bring-up guide</a></div>
+    </div>
+    <p style="margin:16px 0 18px">A test app takes the place of the board's firmware and runs a menu of tests in the console below. The automatic ones check the chip, every chip on the bus and the radio, and on a beltpack the power latch, battery gauge and charger. The hands-on ones ask you to press each button, turn the dials and watch the lights and the display; a beltpack's also play a tone and loop a headset's mic to its earpiece, and a base station's check Ethernet and the USB-A port. When a beltpack passes, install the beltpack firmware above.</p>
+
+    <div class="fl-box fl-step">
+      <span class="num">1</span>
+      <div>
+        <h3>Pick the board to test</h3>
+        <label for="bt-board" class="muted small">Test app:</label>
+        <select id="bt-board" disabled><option value="">Loading…</option></select>
+        <p class="muted small" id="bt-board-desc" style="margin-top:8px">One for the beltpack, and one for the base station in two builds, because an ESP32-P4 before revision 3.0 can't run firmware built for later chips. Not sure which chip the NANO has? Try the revision 3.1 build first. If the test console shows &ldquo;chip revision check failed&rdquo;, or the board never reaches the test menu, install the other.</p>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">2</span>
+      <div>
+        <h3>Plug it in</h3>
+        <p><strong>Beltpack:</strong> its USB-C port. A pack that has never had firmware only stays on while its side button is held, so hold the button from plugging in until the install has finished. Its port can appear and vanish every second or two until then: a blank chip restarts over and over, and installing still works.</p>
+        <p><strong>Base station:</strong> the NANO's USB-C port, not USB-A. No buttons are needed.</p>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">3</span>
+      <div>
+        <h3>Install the test app</h3>
+        <p>Click Install, choose the board's port and confirm. Like the firmware, it erases the board's name, settings and pairing.</p>
+        <esp-web-install-button id="bt-install">
+          <button slot="activate" class="btn primary" id="bt-install-btn" type="button" disabled>Install</button>
+          <p slot="unsupported" class="note warn"><strong>This browser can't install firmware.</strong> Open this page in Chrome or Edge on a desktop or laptop.</p>
+          <p slot="not-allowed" class="note warn"><strong>Installing only works over https.</strong></p>
+        </esp-web-install-button>
+      </div>
+    </div>
+
+    <div class="fl-box fl-step">
+      <span class="num">4</span>
+      <div class="wide">
+        <h3>Run the tests</h3>
+        <p>Close the install window, then click Connect and choose the same port. Run <strong>Automatic tests</strong> first: they need nobody. <strong>All tests</strong> adds the hands-on ones, which wait for you and say what to do. Each check prints what it read next to what it expected, every test ends with a RESULT line, and the <a href="projects/opentheatrecomms-beltpack/bringup.html">bring-up guide</a> says what the usual failures mean. Save the log to keep the results.</p>
+        <div class="fl-conn">
+          <span class="fl-dot" id="bt-dot"></span>
+          <div class="grow" aria-live="polite">
+            <strong id="bt-title">Not connected</strong>
+            <div class="muted small" id="bt-text">Click Connect and choose the board's port.</div>
+          </div>
+          <button type="button" class="btn primary small" id="bt-connect">Connect</button>
+          <button type="button" class="btn small" id="bt-disconnect" hidden>Disconnect</button>
+        </div>
+        <div class="fl-quick">
+          <button type="button" class="btn small" data-otc-cmd="menu" disabled>Menu</button>
+          <button type="button" class="btn small" data-otc-cmd="auto" disabled>Automatic tests</button>
+          <button type="button" class="btn small" data-otc-cmd="all" disabled>All tests</button>
+          <button type="button" class="btn small" data-otc-cmd="help" disabled>Commands</button>
+        </div>
+        <pre class="fl-term" id="bt-log" aria-live="off">Nothing received yet.</pre>
+        <form class="fl-term-input" id="bt-form">
+          <input type="text" id="bt-input" aria-label="Command" placeholder="A test's name or number, such as power or 2" autocomplete="off" spellcheck="false" disabled>
+          <button type="submit" class="btn small" disabled>Send</button>
+        </form>
+        <div class="fl-actions" style="margin:12px 0 0">
+          <button type="button" class="btn small" id="bt-save">Save the log</button>
+          <button type="button" class="btn small" id="bt-clear">Clear</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
 <script src="flasher/flasher.js"></script>
 <script src="flasher/ghost-relay.js"></script>
+<script src="flasher/opentheatrecomms.js"></script>
 <footer>Open-source hardware and firmware by <a href="https://github.com/DefeatedWarrior">DefeatedWarrior</a>. Installing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.</footer>
 </body>
 </html>
