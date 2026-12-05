@@ -71,7 +71,10 @@ def main():
             shutil.copyfile(os.path.join(a.dir, ota), os.path.join(fw, ota))
             ota_path = "firmware/" + ota
         manifest = {
-            "name": f"{name} ({b['board']})",
+            # What the install window calls it: the board's own "name" from
+            # flasher.json when it has one (a release with test apps beside its
+            # firmware), otherwise the project's name and the board.
+            "name": b.get("name") or f"{name} ({b['board']})",
             "version": rel["version"],
             # A new install erases the whole flash: partition tables differ
             # between boards and releases, so old settings are not kept.
